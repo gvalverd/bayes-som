@@ -4,6 +4,17 @@
 > 20, rejilla hexagonal y el número de iteraciones de la tesis. Los números de abajo son
 > orientativos, no un resultado para publicar.
 
+## Aviso sobre la tabla 5.3
+
+Según Gabriel (6 de diciembre de 2026), la tabla 5.3 de la tesis es un borrador de
+maqueta que no se sustituyó por los valores reales; los correctos se presentaron en la
+diapositiva de la defensa. La misma tabla, con los mismos valores terminados en 456, está
+también como tabla 3 del artículo publicado en *Applied Sciences* 11(14), 6241 (2021).
+**No se compara nada con esos números.** El diseño que se reproduce aquí (outlier en
+(0,49, 0,81, 0,39) con 90 puntos y reparto 0/45/0/45 por estratos) coincide con el de la
+tesis y el del artículo publicado; un borrador de 2020-2021 usaba otro (outlier con z = 0,78
+y 600 + 600 puntos en los estratos 3 y 4, y en el texto un clon de la componente 3).
+
 ## Qué se ha reproducido
 
 - **Datos:** tablas 5.1 y 5.2 de la tesis. Son seis componentes gaussianas en el plano
@@ -33,7 +44,7 @@
 
 ## Lectura
 
-1. **La conclusión de la tabla 5.3 no se reproduce en esta configuración.** Con el SOM
+1. **La ventaja de las dos capas en las distancias globales no aparece en esta configuración.** Con el SOM
    clásico, las dos capas no mejoran ninguna de las dos distancias; empeoran ligeramente.
    La diferencia de imagen está dentro del ruido; la de grafo, no. Con tres repeticiones
    no se puede cerrar, y la configuración no es idéntica: rejilla rectangular y menos
@@ -56,6 +67,18 @@
    pero conserva peor las distancias globales con las iteraciones usadas aquí. Hay que
    repetirlo con más iteraciones antes de sacar conclusiones.
 
+## Dónde se pierde el outlier (diagnóstico, 2 repeticiones)
+
+| | Contaminación de los nodos del outlier |
+|---|---|
+| 1.ª capa, estratos 2 y 4 | 0 %, con 5 a 8 nodos propios (clásico y bayesiano) |
+| 2.ª capa (mapa final) | 97-98 % |
+| Una sola capa | 93-98 % |
+
+La primera capa aísla el outlier; la segunda lo vuelve a mezclar con los prototipos de la
+componente 6, que llegan en gran número desde el estrato 1. La mejora tiene que venir de cómo
+se combinan las capas.
+
 ## Qué falta (tarea B06)
 
 - 20 repeticiones, rejilla hexagonal y las iteraciones de la tesis (2.000 épocas).
@@ -64,5 +87,12 @@
 - Las dos inicializaciones de la sección 5.2.4.
 - Un reparto de estratos en el que el outlier no comparta segunda capa con su clon, para
   ver si es eso lo que decide el resultado.
+- Variantes de la segunda capa: mapa final más grande, más peso a los prototipos de los
+  estratos pequeños, menos ruido en la segunda capa bayesiana y etiqueta jerárquica
+  (estrato, nodo de la primera capa).
+- La medida de aislamiento del artículo: distancia media de los representantes de los
+  puntos del outlier (pesos de su nodo ganador) al centro de su componente.
+- Los valores reales de la diapositiva de la defensa, cuando aparezca, y el diseño con
+  que se obtuvieron.
 
 Reproducir: `python python/benchmarks/thesis_ch5.py --repetitions 20`.
