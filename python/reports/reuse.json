@@ -1,0 +1,6 @@
+{
+  "B02": {
+    "A01": {"usado": true, "como": "Se implementó el modelo del borrador (campo gaussiano sobre el mapa, pertenencia probabilística, Gibbs) con las correcciones de spec/MODELO.md §6; el código R no se portó porque no ejecuta."},
+    "A02": {"usado": true, "como": "TwoLayerBayesSOM sigue el diseño de dos capas por estratos; la prueba de contaminación reproduce la idea de la tesis (estrato pequeño protegido)."}
+  }
+}

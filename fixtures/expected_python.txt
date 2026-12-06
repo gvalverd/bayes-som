@@ -1,0 +1,3 @@
+purity=1.0000
+topology_preservation=0.6130
+ell_median=4.7868
