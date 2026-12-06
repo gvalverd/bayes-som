@@ -11,7 +11,7 @@ Reglas propias:
    versiones y pasa la prueba de paridad (B05).
 3. **Reutilizar antes que escribir.** Consulta `assets.yaml`; deja en
    `python/reports/reuse.json` qué hiciste con cada activo citado en `reuse:`.
-4. **Nada se publica** (PyPI, Maven Central, repositorio público) sin las decisiones D2 y
-   D3 de `spec/MODELO.md` y la aprobación en `approvals.yaml`. El modelo es de Gabriel
-   Valverde y José Mira.
+4. **Autoría y licencia resueltas** (D2 en `spec/MODELO.md`): Gabriel Antonio Valverde Castilla y
+   José Manuel Mira McWilliams; licencia dual MIT o GPL-3.0 o posterior. Subir a PyPI, Maven
+   Central o CRAN sigue necesitando la aprobación de Gabriel en `approvals.yaml`.
 5. **No se tocan los datos de pacientes** del repositorio `gvalverd/SOM`.

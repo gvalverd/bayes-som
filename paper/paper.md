@@ -9,18 +9,17 @@ tags:
   - Gibbs sampling
   - topology preservation
 authors:
-  - name: Gabriel Valverde Castilla
-    orcid: 0000-0000-0000-0000   # PENDIENTE: ORCID de Gabriel
+  - name: Gabriel Antonio Valverde Castilla
+    orcid: 0000-0002-2521-4852
     affiliation: 1
-  # PENDIENTE (decisión D2): José Mira McWilliams, si acepta figurar como autor
-  # - name: José Mira McWilliams
-  #   orcid: 0000-0000-0000-0000
-  #   affiliation: 2
+  - name: José Manuel Mira McWilliams
+    orcid: 0000-0001-6105-8714
+    affiliation: 2
 affiliations:
   - name: Independent researcher, Madrid, Spain   # PENDIENTE: afiliación que quiera usar Gabriel
     index: 1
-  # - name: Universidad Politécnica de Madrid, Spain
-  #   index: 2
+  - name: Universidad Politécnica de Madrid, Spain
+    index: 2
 date: 6 December 2026
 bibliography: paper.bib
 ---

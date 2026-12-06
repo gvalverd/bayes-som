@@ -1,13 +1,17 @@
-# PENDIENTE (decisión D2): autores definitivos, ORCID y licencia antes de publicar.
 cff-version: 1.2.0
 message: "Si usas este software, cítalo con estos metadatos."
 title: "bayes-som: Bayesian one- and two-layer self-organizing maps"
 version: 0.2.0
 date-released: 2026-12-06
+license: "MIT OR GPL-3.0-or-later"
 authors:
   - family-names: Valverde Castilla
-    given-names: Gabriel
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    given-names: Gabriel Antonio
+    orcid: "https://orcid.org/0000-0002-2521-4852"
+  - family-names: Mira McWilliams
+    given-names: José Manuel
+    affiliation: "Universidad Politécnica de Madrid"
+    orcid: "https://orcid.org/0000-0001-6105-8714"
 repository-code: "https://github.com/gvalverd/bayes-som"
 keywords: [self-organizing map, Bayesian inference, Gibbs sampling, Apache Spark]
 references:

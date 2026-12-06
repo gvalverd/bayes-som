@@ -62,6 +62,17 @@ stories:
       - "Dados los mismos datos de fixtures, cuando se ajusta en R, entonces la pureza no baja más de 0,03 de la de Python y la conservación de la topología no difiere más de 0,15"
       - "Dado el paquete, cuando se ejecuta R CMD check --as-cran, entonces no hay errores ni avisos"
       - "Dado el borrador en R de 2019, cuando se sustituye, entonces el paquete nuevo lo cita y no copia ningún dato de pacientes"
+  - id: BS-07
+    title: Artículo nuevo sobre el SOM de dos capas, con más ensayos y ejemplos
+    as_a: autor (con José Mira y Beatriz González-Pérez)
+    i_want: una versión mejorada del SOM de dos capas evaluada con repeticiones, sensibilidad y datos reales
+    so_that: el resultado del artículo de 2021 quede ampliado con evidencia sólida y reproducible
+    points: 8
+    acceptance:
+      - "Dado el protocolo escrito antes de ejecutar, cuando se lanzan los experimentos, entonces cada configuración tiene al menos 30 repeticiones y el informe da medias, intervalos y pruebas pareadas"
+      - "Dado el diseño del artículo de 2021 como caso base, cuando se comparan una capa, dos capas originales y las variantes mejoradas, entonces se informa aislamiento del outlier, contaminación, potencia de detección y conservación de distancias"
+      - "Dados al menos dos conjuntos de datos reales con grupos raros, cuando se aplican los mismos métodos, entonces se informan las mismas medidas"
+      - "Dado el análisis de sensibilidad, cuando se varían tamaño del mapa, sigma, tasa, peso y distancia del outlier y reparto de estratos, entonces se dice de qué depende el resultado"
   - id: BS-05
     title: Utilidades de casos externos en el framework
     as_a: autor del framework
@@ -117,3 +128,14 @@ tasks:
       run: "cd r && R CMD build bayessom && R CMD check --as-cran bayessom_*.tar.gz" }
   - { id: B16, story: BS-06, role: devops, task: publish_cran, branch: release/r,
       depends_on: [B15, B07], title: "Envío a CRAN", points: 1 }
+  - { id: B17, story: BS-07, role: product, task: model_spec, branch: docs/protocolo-paper2,
+      title: "Protocolo experimental del artículo nuevo, fijado antes de ejecutar", points: 3,
+      output: paper2/PROTOCOLO.md }
+  - { id: B18, story: BS-07, role: developer, task: complex_code, branch: feat/dos-capas-v2,
+      depends_on: [B17, B02], title: "Variantes de la segunda capa: mapa mayor, pesos, ruido bajo, etiqueta jerárquica",
+      points: 5 }
+  - { id: B19, story: BS-07, role: ai_evaluator, task: som_benchmark, branch: feat/experimentos-paper2,
+      depends_on: [B18], title: "Simulaciones con 30 repeticiones, sensibilidad y datos reales", points: 8 }
+  - { id: B20, story: BS-07, role: manager, task: docs_comms, branch: docs/paper2,
+      depends_on: [B19], title: "Borrador LaTeX del artículo nuevo para José y Beatriz", points: 3,
+      output: paper2/estado.md }
