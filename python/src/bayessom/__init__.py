@@ -4,8 +4,9 @@ La especificación del modelo está en spec/MODELO.md del repositorio; la versi�
 Scala/Spark implementa la misma especificación.
 """
 
+from . import quality
 from .model import BayesSOM, Priors
 from .two_layer import TwoLayerBayesSOM
 
-__all__ = ["BayesSOM", "Priors", "TwoLayerBayesSOM"]
-__version__ = "0.1.0.dev0"
+__all__ = ["BayesSOM", "Priors", "TwoLayerBayesSOM", "quality"]
+__version__ = "0.2.0"
