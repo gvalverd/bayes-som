@@ -5,7 +5,7 @@
 > SOM de dos capas por estratos de la tesis UCM (2023) y de *Applied Sciences* 11, 6241
 > (2021). Este documento fija el modelo que implementan **las dos** versiones de la
 > librería (Python y Scala/Spark). Si una cambia el modelo, cambia antes este documento.
-> Estado: **propuesta**. Las decisiones marcadas D1 a D4 las toman Gabriel y José Mira.
+> Estado: **aprobada**. Las decisiones D1 a D4 están resueltas (sección 7, 6 de diciembre de 2026).
 
 ## 1. Idea
 
@@ -115,13 +115,13 @@ El código R del borrador no se ejecuta (la función de verosimilitud no tiene c
 distancia del mapa usa el índice de la muestra y faltan variables). No se porta: se
 implementa esta especificación.
 
-## 7. Decisiones pendientes (Gabriel y José Mira)
+## 7. Decisiones (resueltas el 6 de diciembre de 2026)
 
-- **D1.** ¿Aceptáis la formulación intercambiable (sección 6, primera fila)? Si se
-  quiere conservar la secuencial, se añade como variante experimental.
-- **D2.** Autoría y licencia de la librería (propuesta: autores Valverde y Mira,
-  licencia MIT o Apache-2.0). No se publica nada hasta decidirlo.
-- **D3.** Nombre: `bayes-som` en PyPI (libre el 06-12-2026) e
-  `io.github.gvalverd:bayes-som-spark_2.13` en Maven Central.
-- **D4.** ¿Se publica antes, a la vez o después del paper? La librería puede ser el
-  material reproducible del paper.
+- **D1.** Se adopta la formulación intercambiable (sección 6, primera fila). La
+  secuencial del borrador puede añadirse más adelante como variante experimental.
+- **D2.** Autores: Gabriel Antonio Valverde Castilla y José Manuel Mira McWilliams. Licencia dual:
+  MIT o GPL-3.0 o posterior, a elección de quien lo use (`LICENSE`).
+- **D3.** Nombres: `bayes-som` en PyPI, `io.github.gvalverd:bayes-som-spark_2.13` en
+  Maven Central y, para el paquete de R, `bayesSOM` en CRAN.
+- **D4.** La librería se publica antes que los artículos, para reservar los nombres, y
+  sirve como material reproducible de todos ellos.

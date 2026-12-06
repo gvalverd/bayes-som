@@ -13,9 +13,10 @@ Modelo: Gabriel Valverde y José Mira (borrador 2018-2019), con el SOM de dos ca
 tesis de Gabriel (UCM, 2023). La especificación que siguen las dos implementaciones está
 en [`spec/MODELO.md`](spec/MODELO.md).
 
-> **Estado:** versión 0.1 en desarrollo y **sin publicar**. La licencia, la autoría y el
-> nombre de los paquetes (decisiones D2 y D3) están pendientes. La versión Python está
-> probada; la de Scala/Spark está escrita pero **todavía no se ha compilado** (tarea B04).
+> **Estado:** versión 0.2, todavía sin subir a PyPI ni a Maven Central. Autores: Gabriel Antonio Valverde Castilla
+> y José Manuel Mira McWilliams. Licencia dual: MIT o GPL-3.0 o posterior
+> ([`LICENSE`](LICENSE)). Las dos versiones compilan y pasan sus pruebas (Python con
+> `pytest`; Scala/Spark con JDK 17 y sbt, incluida la paridad con Python).
 
 | | Python (`python/`) | Scala/Spark (`scala/`) |
 |---|---|---|
