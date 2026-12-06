@@ -152,6 +152,7 @@ def main() -> None:
     ap.add_argument("--backlog", default=str(ROOT / "backlog.yaml"))
     ap.add_argument("--config", default=str(ROOT / "config"))
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-project", action="store_true", help="solo etiquetas e issues")
     a = ap.parse_args()
 
     bl, cfg = load_backlog(a.backlog), load_config(a.config)
@@ -201,7 +202,8 @@ def main() -> None:
                 link_sub_issue(gh, story_urls[t.story], url)
             items.append({"url": url, "fields": {"Oleada": waves[t.id], "Rol": t.role,
                                                  "Nivel": d.tier, "Historia": t.story}})
-    sync_project(gh, a.repo.split("/")[0], a.project, items)
+    if not a.no_project:
+        sync_project(gh, a.repo.split("/")[0], a.project, items)
     print(f"{len(bl.stories)} historias y {len(bl.tasks)} tareas sincronizadas con {a.repo}")
 
 
