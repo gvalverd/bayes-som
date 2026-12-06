@@ -84,7 +84,10 @@ libera.
   entre distancias en el mapa y entre prototipos). El error topográfico de Kohonen sale
   más alto que en un SOM clásico, porque el modelo permite que dos nodos no contiguos
   representen el mismo grupo; por eso el criterio de calidad es la conservación de la
-  topología. Las distancias de imagen y de grafo de la tesis quedan para la versión 0.2.
+  topología.
+- Desde la versión 0.2, las medidas de conservación del espacio métrico de la tesis
+  (sección 5.3): distancia de imagen (Utsugi, 1997) y distancia de grafo, con las
+  ambigüedades del texto resueltas y documentadas en `python/src/bayessom/quality.py`.
 - Densidad predictiva log p(x_nuevo | datos) y su cuantil respecto a los de
   entrenamiento: por debajo del umbral, el perfil se marca como poco conocido.
 

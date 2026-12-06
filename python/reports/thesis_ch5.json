@@ -1,0 +1,149 @@
+{
+  "repetitions": 3,
+  "methods": 4,
+  "intervals_reported": true,
+  "thesis_example_reproduced": true,
+  "summary": {
+    "classic_one_layer": {
+      "image_sum_abs": {
+        "mean": 248799.2739789321,
+        "sd": 2599.1469754720847
+      },
+      "image_spearman": {
+        "mean": 0.590336024758694,
+        "sd": 0.01772640386803464
+      },
+      "image_centred_spearman": {
+        "mean": 0.9413876320789815,
+        "sd": 0.0005366555433556153
+      },
+      "graph_sum_abs": {
+        "mean": 58303.90512114519,
+        "sd": 1114.185053197311
+      },
+      "graph_frobenius_scaled": {
+        "mean": 0.1535462780685806,
+        "sd": 0.0027405510283588772
+      },
+      "graph_spearman": {
+        "mean": 0.9603223694785226,
+        "sd": 0.0013820952165307003
+      },
+      "outlier_nearest_prototype": {
+        "mean": 0.087730393036255,
+        "sd": 0.006157151403602524
+      },
+      "outlier_contamination": {
+        "mean": 0.9775130028015363,
+        "sd": 0.0024003625684047105
+      }
+    },
+    "classic_two_layer": {
+      "image_sum_abs": {
+        "mean": 252063.15744115188,
+        "sd": 3123.3734698347102
+      },
+      "image_spearman": {
+        "mean": 0.5877929660006269,
+        "sd": 0.02908871634703703
+      },
+      "image_centred_spearman": {
+        "mean": 0.9449003025588664,
+        "sd": 0.004010530036243249
+      },
+      "graph_sum_abs": {
+        "mean": 67502.99241652961,
+        "sd": 678.2723346399325
+      },
+      "graph_frobenius_scaled": {
+        "mean": 0.17043214161567374,
+        "sd": 0.012466164537471017
+      },
+      "graph_spearman": {
+        "mean": 0.9447481110390319,
+        "sd": 0.007432205396613279
+      },
+      "outlier_nearest_prototype": {
+        "mean": 0.08232027757658116,
+        "sd": 0.009931510443662792
+      },
+      "outlier_contamination": {
+        "mean": 0.9810016540367626,
+        "sd": 0.0012689322588852346
+      }
+    },
+    "bayes_one_layer": {
+      "image_sum_abs": {
+        "mean": 247793.25878588328,
+        "sd": 1991.7776759400692
+      },
+      "image_spearman": {
+        "mean": 0.26399557771836457,
+        "sd": 0.027950101606061224
+      },
+      "image_centred_spearman": {
+        "mean": 0.8209052855336179,
+        "sd": 0.012163216327980883
+      },
+      "graph_sum_abs": {
+        "mean": 142930.97807764565,
+        "sd": 18981.222157689892
+      },
+      "graph_frobenius_scaled": {
+        "mean": 0.21718571001730122,
+        "sd": 0.005663673885680295
+      },
+      "graph_spearman": {
+        "mean": 0.9059307968995095,
+        "sd": 0.009710560526143565
+      },
+      "outlier_nearest_prototype": {
+        "mean": 0.04847306037999257,
+        "sd": 0.007808547162601475
+      },
+      "outlier_contamination": {
+        "mean": 0.9397657947991226,
+        "sd": 0.006571068563992722
+      }
+    },
+    "bayes_two_layer": {
+      "image_sum_abs": {
+        "mean": 250451.88079126622,
+        "sd": 2654.4656169885284
+      },
+      "image_spearman": {
+        "mean": 0.3217513796990707,
+        "sd": 0.042548027491080796
+      },
+      "image_centred_spearman": {
+        "mean": 0.8147363591730077,
+        "sd": 0.013203030112443344
+      },
+      "graph_sum_abs": {
+        "mean": 113696.36610571842,
+        "sd": 10758.81989217436
+      },
+      "graph_frobenius_scaled": {
+        "mean": 0.23747286602339765,
+        "sd": 0.020740923862866686
+      },
+      "graph_spearman": {
+        "mean": 0.8759269240884531,
+        "sd": 0.022752845244550495
+      },
+      "outlier_nearest_prototype": {
+        "mean": 0.06561193187641563,
+        "sd": 0.010175621593384318
+      },
+      "outlier_contamination": {
+        "mean": 0.9646700394424158,
+        "sd": 0.005545407483228764
+      }
+    }
+  },
+  "deviations_from_thesis": [
+    "rejilla rectangular (la tesis usa hexagonal)",
+    "SOM clásico con 20000 actualizaciones, no 2.000 épocas",
+    "repeticiones con semillas distintas en lugar de una ejecución"
+  ]
+}
