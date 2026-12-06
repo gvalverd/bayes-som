@@ -11,7 +11,7 @@ assets:
     aporta: Modelo de pesos como campo gaussiano sobre el mapa, pertenencia probabilística y Gibbs.
     integracion: Se implementa la especificación (spec/MODELO.md); el R no ejecuta y no se porta.
     restricciones: Ese repositorio tiene datos de pacientes; no se copian ni se leen.
-    tareas: [B01, B02]
+    tareas: [B01, B02, B14]
   - id: A02
     nombre: SOM de dos capas por estratos (tesis UCM 2023; Applied Sciences 2021)
     ubicacion: "Tesis y paper; el código Scala/Spark original no se conserva"
@@ -22,4 +22,4 @@ assets:
     licencia: publicación
     aporta: Diseño de dos capas y el ejemplo de la tabla 5.3 para reproducir con repeticiones.
     integracion: TwoLayerBayesSOM en Python y Scala; el ejemplo entra en el benchmark.
-    tareas: [B02, B04, B06]
+    tareas: [B02, B04, B06, B14]

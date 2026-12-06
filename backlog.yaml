@@ -52,6 +52,16 @@ stories:
     acceptance:
       - "Dadas la licencia y la autoría decididas, cuando se construyen los paquetes, entonces pasan las comprobaciones de PyPI y de publicación local de sbt"
       - "Dado el paquete listo, cuando una persona aprueba, entonces se publica con la versión y el resumen de cambios"
+  - id: BS-06
+    title: Paquete de R con el núcleo en C
+    as_a: estadístico que trabaja en R
+    i_want: el SOM bayesiano como paquete de R en CRAN, con el paso por los datos en C
+    so_that: pueda usarlo sin Python y a la velocidad de la versión compilada
+    points: 8
+    acceptance:
+      - "Dados los mismos datos de fixtures, cuando se ajusta en R, entonces la pureza no baja más de 0,03 de la de Python y la conservación de la topología no difiere más de 0,15"
+      - "Dado el paquete, cuando se ejecuta R CMD check --as-cran, entonces no hay errores ni avisos"
+      - "Dado el borrador en R de 2019, cuando se sustituye, entonces el paquete nuevo lo cita y no copia ningún dato de pacientes"
   - id: BS-05
     title: Utilidades de casos externos en el framework
     as_a: autor del framework
@@ -97,3 +107,13 @@ tasks:
   - { id: B12, story: BS-05, role: software_architect, task: upstream_utils, branch: chore/framework,
       depends_on: [B08], title: "Pull request al framework con las utilidades de casos externos",
       points: 3, output: docs/pr-framework-utilidades.md }
+  - { id: B13, story: BS-02, role: developer, task: scala_spark, branch: feat/scala-calidad,
+      depends_on: [B04], title: "Distancias de imagen y de grafo en Scala, con paridad", points: 3 }
+  - { id: B14, story: BS-06, role: developer, task: complex_code, branch: feat/r,
+      depends_on: [B02], title: "Paquete de R: Gibbs en R y paso por los datos en C (.Call), sin dependencias",
+      points: 8, reuse: [A01, A02] }
+  - { id: B15, story: BS-06, role: qa, task: run_tests, branch: feat/r,
+      depends_on: [B14], title: "R CMD check --as-cran y paridad con Python", points: 2,
+      run: "cd r && R CMD build bayessom && R CMD check --as-cran bayessom_*.tar.gz" }
+  - { id: B16, story: BS-06, role: devops, task: publish_cran, branch: release/r,
+      depends_on: [B15, B07], title: "Envío a CRAN", points: 1 }
