@@ -16,7 +16,7 @@ authors:
     orcid: 0000-0001-6105-8714
     affiliation: 2
 affiliations:
-  - name: Independent researcher, Madrid, Spain   # PENDIENTE: afiliación que quiera usar Gabriel
+  - name: Universidad Villanueva, Madrid, Spain
     index: 1
   - name: Universidad Politécnica de Madrid, Spain
     index: 2
