@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bayes-som"
+version = "0.1.0.dev0"
+description = "Bayesian self-organizing maps (one layer and two layers by strata) with soft membership, neighbourhood priors and out-of-distribution scores."
+readme = "README.md"
+requires-python = ">=3.10"
+# Licencia y autores pendientes de la decisión D2 (spec/MODELO.md). No publicar antes.
+authors = [{ name = "Gabriel Valverde Castilla" }]
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+classifiers = ["Private :: Do Not Upload"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bayessom"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
