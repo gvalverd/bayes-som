@@ -1,0 +1,38 @@
+% Versión LaTeX del artículo de software (mismo contenido que paper.md).
+% paper.md es el formato que pide JOSS; este .tex sirve para arXiv o para una revista.
+% Compilar: latexmk -pdf paper.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+\title{\texttt{bayes-som}: Bayesian one- and two-layer self-organizing maps with soft
+membership, neighbourhood priors and out-of-distribution scores, in Python and Apache Spark}
+\author{Gabriel Valverde Castilla\thanks{Independent researcher, Madrid, Spain.
+ORCID: PENDIENTE.}
+% \and José Mira McWilliams\thanks{Universidad Politécnica de Madrid.}  % PENDIENTE (D2)
+}
+\date{6 December 2026 --- draft}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\texttt{bayes-som} fits self-organizing maps as a Bayesian model: node weights are a Gaussian
+random field on the grid and every point has a posterior membership to every node. Gibbs
+sampling yields node uncertainty, soft memberships, an estimated neighbourhood scale and a
+predictive density for out-of-distribution profiles. A two-layer stratified variant
+protects small strata, and the image- and graph-based distances of the author's thesis
+measure metric preservation. Python and Scala/Spark implementations share one specification.
+\end{abstract}
+
+\input{_body.tex}
+
+\bibliographystyle{plainnat}
+\bibliography{paper}
+\end{document}

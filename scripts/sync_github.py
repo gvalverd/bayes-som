@@ -79,23 +79,26 @@ def task_body(t, decision, spec, wave: int, reuse: list[str]) -> str:
             f"_Generada desde `backlog.yaml` con `scripts/sync_github.py`._")
 
 
+# Solo API REST: algunos entornos (por ejemplo, sesiones de agentes) no permiten GraphQL,
+# que es lo que usan por dentro `gh issue` y `gh label`.
 def ensure_labels(gh: GH, labels: dict[str, str]) -> None:
-    existing = {lb["name"] for lb in gh.json("label", "list", "-R", gh.repo, "--limit", "500",
-                                             "--json", "name")} if not gh.dry_run else set()
+    existing = set() if gh.dry_run else {
+        lb["name"] for lb in gh.json("api", "--paginate", f"repos/{gh.repo}/labels?per_page=100")}
     for name, color in labels.items():
         if name not in existing:
-            gh.run("label", "create", name, "-R", gh.repo, "--color", color, "--force")
+            gh.run("api", f"repos/{gh.repo}/labels", "-f", f"name={name}", "-f", f"color={color}")
 
 
 def upsert_issue(gh: GH, existing: dict[str, dict], key: str, title: str, body: str,
                  labels: list[str]) -> str | None:
+    label_args = [arg for lb in labels for arg in ("-f", f"labels[]={lb}")]
     if key in existing:
-        num = str(existing[key]["number"])
-        gh.run("issue", "edit", num, "-R", gh.repo, "--title", title, "--body", body,
-               *sum((["--add-label", lb] for lb in labels), []))
+        num = existing[key]["number"]
+        gh.run("api", "-X", "PATCH", f"repos/{gh.repo}/issues/{num}", "-f", f"title={title}",
+               "-f", f"body={body}", *label_args)
         return existing[key]["url"]
-    out = gh.run("issue", "create", "-R", gh.repo, "--title", title, "--body", body,
-                 *sum((["--label", lb] for lb in labels), []))
+    out = gh.run("api", f"repos/{gh.repo}/issues", "-f", f"title={title}", "-f", f"body={body}",
+                 *label_args, "--jq", ".html_url")
     return out.strip() or None
 
 
@@ -107,7 +110,7 @@ def link_sub_issue(gh: GH, parent_url: str, child_url: str) -> None:
         gh.run("api", "-X", "POST", f"repos/{gh.repo}/issues/{parent}/sub_issues",
                "-F", f"sub_issue_id={child_id}")
     except RuntimeError as exc:  # ya enlazada o función no disponible: no es grave
-        if "already" not in str(exc).lower():
+        if not any(s in str(exc).lower() for s in ("already", "duplicate sub-issues")):
             print(f"  aviso: no se pudo enlazar {child} bajo {parent}: {exc}")
 
 
@@ -152,6 +155,7 @@ def main() -> None:
     ap.add_argument("--backlog", default=str(ROOT / "backlog.yaml"))
     ap.add_argument("--config", default=str(ROOT / "config"))
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-project", action="store_true", help="solo etiquetas e issues")
     a = ap.parse_args()
 
     bl, cfg = load_backlog(a.backlog), load_config(a.config)
@@ -176,10 +180,10 @@ def main() -> None:
 
     existing: dict[str, dict] = {}
     if not gh.dry_run:
-        for i in gh.json("issue", "list", "-R", gh.repo, "--state", "all", "--limit", "500",
-                         "--json", "number,title,url"):
-            if i["title"].startswith("["):
-                existing[i["title"].split("]")[0] + "]"] = i
+        for i in gh.json("api", "--paginate", f"repos/{gh.repo}/issues?state=all&per_page=100"):
+            if i["title"].startswith("[") and "pull_request" not in i:
+                key = i["title"].split("]")[0] + "]"
+                existing[key] = {"number": i["number"], "url": i["html_url"]}
 
     items, story_urls = [], {}
     for s in bl.stories:
@@ -201,7 +205,8 @@ def main() -> None:
                 link_sub_issue(gh, story_urls[t.story], url)
             items.append({"url": url, "fields": {"Oleada": waves[t.id], "Rol": t.role,
                                                  "Nivel": d.tier, "Historia": t.story}})
-    sync_project(gh, a.repo.split("/")[0], a.project, items)
+    if not a.no_project:
+        sync_project(gh, a.repo.split("/")[0], a.project, items)
     print(f"{len(bl.stories)} historias y {len(bl.tasks)} tareas sincronizadas con {a.repo}")
 
 

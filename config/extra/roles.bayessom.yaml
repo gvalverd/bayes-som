@@ -68,6 +68,15 @@ roles:
             run: "cd python && python -m build && python -m twine check dist/*"
           - type: human_approval
             item: "{id}"
+      publish_cran:
+        name: "Enviar el paquete de R a CRAN"
+        tier: human
+        executor: human
+        validators:
+          - type: command
+            run: "cd r && R CMD check --as-cran bayessom_*.tar.gz"
+          - type: human_approval
+            item: "{id}"
       publish_maven:
         name: "Publicar la librería Scala en Maven Central"
         tier: human

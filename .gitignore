@@ -10,3 +10,11 @@ scala/project/target/
 scala/project/project/
 .bsp/
 .idea/
+# LaTeX
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
