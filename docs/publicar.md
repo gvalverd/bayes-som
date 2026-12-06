@@ -4,14 +4,9 @@ Orden recomendado. Cada paso deja algo citable antes del siguiente.
 
 ## 0. Antes de nada: decisiones D1 a D4 (spec/MODELO.md)
 
-Autoría y licencia con José Mira. Sin licencia, el código público es "todos los derechos
-reservados": nadie puede usarlo legalmente, y JOSS, PyPI con sentido y CRAN exigen una
-licencia abierta (OSI). Propuesta: MIT o Apache-2.0.
-
-Cuando estén decididas:
-1. `LICENSE` en la raíz (y copia en `python/`), `license = "MIT"` en `python/pyproject.toml`.
-2. Quitar `"Private :: Do Not Upload"` de `classifiers` (PyPI rechaza el paquete con él).
-3. Autores y ORCID en `python/pyproject.toml`, `CITATION.cff`, `paper/paper.md` y `paper.tex`.
+Resueltas el 6 de diciembre de 2026. Autores: Gabriel Antonio Valverde Castilla y José Manuel Mira McWilliams. Licencia dual, MIT o GPL-3.0 o posterior (`LICENSE`, `LICENSE-MIT`,
+`LICENSE-GPL-3.0`, con copia en `python/`). Ya están aplicadas en `python/pyproject.toml`,
+`scala/build.sbt`, `CITATION.cff` y `paper/`. ORCID: 0000-0002-2521-4852 (Gabriel) y 0000-0001-6105-8714 (José).
 
 ## 1. Repositorio listo (GitHub)
 

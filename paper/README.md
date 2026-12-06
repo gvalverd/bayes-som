@@ -10,5 +10,5 @@ pandoc paper.md --natbib -t latex -o _body.tex   # después de quitar la cabecer
 latexmk -pdf paper.tex
 ```
 
-Todo lo marcado PENDIENTE (autores, ORCID, afiliación, declaración de uso de IA,
+Todo lo marcado PENDIENTE (ORCID, afiliación, declaración de uso de IA,
 agradecimientos, DOI de Applied Sciences) se completa antes de enviar.

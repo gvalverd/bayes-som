@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,16 +8,16 @@ version = "0.2.0"
 description = "Bayesian self-organizing maps (one layer and two layers by strata) with soft membership, neighbourhood priors and out-of-distribution scores."
 readme = "README.md"
 requires-python = ">=3.10"
-# Licencia y autores pendientes de la decisión D2 (spec/MODELO.md). Cuando se decidan:
-#   1. añadir `license = "MIT"` (o la elegida) y el fichero LICENSE en python/;
-#   2. completar authors (José Mira McWilliams si acepta) y ORCID en CITATION.cff;
-#   3. quitar "Private :: Do Not Upload" de classifiers (PyPI rechaza subir con él).
-authors = [{ name = "Gabriel Valverde Castilla" }]
+license = "MIT OR GPL-3.0-or-later"
+license-files = ["LICENSE", "LICENSE-MIT", "LICENSE-GPL-3.0"]
+authors = [
+  { name = "Gabriel Antonio Valverde Castilla" },
+  { name = "José Manuel Mira McWilliams" },
+]
 keywords = ["self-organizing map", "SOM", "bayesian", "gibbs sampling", "clustering",
             "topology preservation", "out-of-distribution"]
 dependencies = ["numpy>=1.24", "scipy>=1.10"]
 classifiers = [
-  "Private :: Do Not Upload",
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",
   "Programming Language :: Python :: 3",
