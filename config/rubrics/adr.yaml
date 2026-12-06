@@ -1,0 +1,11 @@
+criteria:
+  - id: contexto
+    question: "¿Explica el problema y las restricciones que obligan a decidir?"
+  - id: alternativas
+    question: "¿Compara al menos dos alternativas reales?"
+  - id: criterio
+    question: "¿Dice con qué criterio se elige?"
+  - id: consecuencias
+    question: "¿Recoge consecuencias negativas además de las positivas?"
+  - id: reversibilidad
+    question: "¿Indica cuánto cuesta revertir la decisión?"

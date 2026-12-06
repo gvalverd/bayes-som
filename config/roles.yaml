@@ -1,0 +1,647 @@
+# GENERADO por scripts/sync_config.py: no lo edites a mano.
+# Base: roles.yaml de agentic-dev-team. Ampliaciones: config/extra/*.yaml.
+
+roles:
+  product:
+    name: Producto (agente de definición)
+    purpose: Convierte una petición de negocio en proyecto, historias, criterios y tareas.
+    tasks:
+      functional_doc:
+        name: Documento funcional
+        tier: frontier
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Objetivo
+          - Alcance
+          - Usuarios
+          - Requisitos funcionales
+          - Requisitos no funcionales
+          - Datos
+          - Riesgos
+          - Métricas de éxito
+        - type: llm_judge
+          path: '{output}'
+          rubric: rubrics/documento_funcional.yaml
+          min_score: 4
+        - type: human_approval
+          item: '{id}'
+      user_stories:
+        name: Historias de usuario con criterios de aceptación
+        tier: frontier
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - HU-
+        - type: llm_judge
+          path: '{output}'
+          rubric: rubrics/historias_invest.yaml
+          min_score: 4
+        - type: human_approval
+          item: '{id}'
+      backlog:
+        name: Desglose en tareas (backlog)
+        tier: medium
+        executor: llm
+        validators:
+        - type: backlog_schema
+          path: '{output}'
+      publication_narrative:
+        name: Narrativa de una publicación (notebook, artículo)
+        tier: medium
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Predicting is not deciding
+          - Validating
+          - Calibration
+          - decision
+          - Sensitivity
+          - team of agents
+          - Limitations
+        - type: llm_judge
+          path: '{output}'
+          rubric: rubrics/publicacion.yaml
+          min_score: 4
+        - type: human_approval
+          item: '{id}'
+      model_spec:
+        name: Especificación del modelo, aprobada por los autores
+        tier: frontier
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Idea
+          - Modelo de una capa
+          - Inferencia
+          - Salidas
+          - Dos capas
+          - Diferencias con el borrador
+          - Decisiones pendientes
+        - type: human_approval
+          item: '{id}'
+  software_architect:
+    name: Arquitecto de software
+    purpose: Elige la plantilla, registra decisiones y fija contratos entre piezas.
+    tasks:
+      choose_template:
+        name: Elegir y aplicar plantilla
+        tier: template
+        executor: template:{template}
+        validators:
+        - type: file_exists
+          paths:
+          - '{project_dir}/pyproject.toml'
+          - '{project_dir}/src'
+          - '{project_dir}/tests'
+      adr:
+        name: Decisiones de arquitectura (ADR)
+        tier: frontier
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Contexto
+          - Decisión
+          - Alternativas
+          - Consecuencias
+        - type: llm_judge
+          path: '{output}'
+          rubric: rubrics/adr.yaml
+          min_score: 4
+      api_contract:
+        name: Contratos de API y MCP
+        tier: medium
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k contract
+      upstream_utils:
+        name: Llevar al framework las utilidades de casos en repositorio aparte
+        tier: medium
+        executor: agent_cli
+        validators:
+        - type: file_exists
+          paths:
+          - '{output}'
+        - type: human_approval
+          item: '{id}'
+  data_architect:
+    name: Arquitecto de datos
+    purpose: Modelo de datos, capa semántica y gobierno.
+    tasks:
+      data_model:
+        name: Modelo de datos y diccionario
+        tier: frontier
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Entidades
+          - Diccionario
+          - Datos sensibles
+      semantic_layer:
+        name: Capa semántica (métricas y definiciones de negocio)
+        tier: frontier
+        executor: llm
+        validators:
+        - type: file_exists
+          paths:
+          - '{output}'
+      governance:
+        name: Gobierno y linaje
+        tier: medium
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Origen
+          - Transformaciones
+          - Responsable
+  data_engineer:
+    name: Ingeniería de datos
+    purpose: Ingesta, limpieza y pipelines. Casi todo empaquetado.
+    tasks:
+      ingest:
+        name: Ingesta de fuentes
+        tier: template
+        executor: template:{template}
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k ingest
+      validate_clean:
+        name: Validar y limpiar
+        tier: none
+        executor: util:profile_data
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k schema
+        - type: metric_threshold
+          path: '{project_dir}/reports/data_quality.json'
+          checks:
+          - key: duplicated_ids
+            op: ==
+            value: 0
+          - key: max_null_rate_after_cleaning
+            op: <=
+            value: 0.0
+      etl_pipeline:
+        name: Pipeline ETL
+        tier: small
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k pipeline
+  developer:
+    name: Desarrollo
+    purpose: Código de la aplicación.
+    tasks:
+      routine_code:
+        name: Código rutinario
+        tier: small
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m ruff check {project_dir}
+        - type: command
+          run: python -m pytest {project_dir}/tests -q
+      complex_code:
+        name: Código complejo
+        tier: frontier
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m ruff check {project_dir}
+        - type: command
+          run: python -m pytest {project_dir}/tests -q
+      ui_charts:
+        name: Interfaz y gráficos
+        tier: medium
+        executor: agent_cli
+        validators:
+        - type: file_exists
+          paths:
+          - '{output}'
+      dependencies:
+        name: Dependencias y licencias
+        tier: none
+        executor: util:check_dependencies
+        validators:
+        - type: command
+          run: python -m agentic_team.utils.deps {project_dir}/pyproject.toml
+      notebook:
+        name: Notebook generado desde el código
+        tier: none
+        executor: util:build_notebook
+        validators:
+        - type: command
+          run: python examples/churn/kaggle/check_notebook.py
+        - type: metric_threshold
+          path: '{project_dir}/reports/kaggle_check.json'
+          checks:
+          - key: error_outputs
+            op: ==
+            value: 0
+          - key: max_abs_diff
+            op: <=
+            value: 0.001
+      scala_spark:
+        name: Implementación Scala/Spark de la especificación
+        tier: frontier
+        executor: agent_cli
+        validators:
+        - type: command
+          run: cd scala && sbt -batch test
+        - type: file_exists
+          paths:
+          - scala/src/main/scala/io/github/gvalverd/bayessom/BayesSOM.scala
+  ai_engineer:
+    name: Ingeniería de IA
+    purpose: RAG, agentes, prompts, herramientas MCP y modelos de ML.
+    tasks:
+      rag_agents:
+        name: RAG y agentes
+        tier: frontier
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k agent
+      prompts_mcp:
+        name: Prompts y herramientas MCP
+        tier: medium
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k mcp
+      train_ml:
+        name: Entrenar y comparar modelos de ML
+        tier: template
+        executor: template:{template}
+        validators:
+        - type: metric_threshold
+          path: '{project_dir}/reports/metrics.json'
+          checks:
+          - key: best.cv_roc_auc_mean
+            op: '>='
+            value: 0.8
+          - key: lift_over_dummy_roc_auc
+            op: '>='
+            value: 0.25
+          - key: best.cv_roc_auc_std
+            op: <=
+            value: 0.03
+          - key: best.test_brier
+            op: <=
+            value: 0.16
+      uplift:
+        name: 'Uplift: qué acción cambia la decisión de cada cliente'
+        tier: frontier
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k uplift
+        - type: metric_threshold
+          path: '{project_dir}/reports/uplift.json'
+          checks:
+          - key: uplift_vs_churn_targeting_eur
+            op: '>'
+            value: 0
+          - key: policy_value_eur.uplift_estimado
+            op: '>'
+            value: 0
+          - key: sleeping_dogs_contacted.uplift_estimado
+            op: <=
+            value: 0
+          - key: fairness.nobody_below_standard_service
+            op: ==
+            value: true
+  ai_evaluator:
+    name: Evaluación de IA
+    purpose: Evals, red teaming y guardarraíles. Lo hace alguien distinto de quien construye.
+    tasks:
+      evals:
+        name: Evals y juez LLM
+        tier: medium
+        executor: llm
+        validators:
+        - type: metric_threshold
+          path: '{project_dir}/reports/metrics.json'
+          checks:
+          - key: decision.saving_vs_best_naive
+            op: '>'
+            value: 0
+          - key: calibration_max_gap
+            op: <=
+            value: 0.1
+      red_teaming:
+        name: Red teaming
+        tier: frontier
+        executor: llm
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k adversarial
+      guardrails:
+        name: Guardarraíles
+        tier: template
+        executor: template:{template}
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q -k guardrail
+      experiment_design:
+        name: Diseño de experimento aleatorio
+        tier: medium
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Hipótesis
+          - Brazos
+          - Asignación aleatoria
+          - Tamaño de muestra
+          - Métrica principal
+          - Grupo de control
+          - Análisis
+          - Ética
+        - type: metric_threshold
+          path: '{project_dir}/reports/uplift.json'
+          checks:
+          - key: experiment_design.customers_per_arm
+            op: '>'
+            value: 0
+      som_benchmark:
+        name: Comparación con SOM clásico y mezcla gaussiana, con repeticiones
+        tier: medium
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m pytest python/tests -q -k benchmark
+        - type: metric_threshold
+          path: python/reports/benchmark.json
+          checks:
+          - key: repetitions
+            op: '>='
+            value: 20
+          - key: methods
+            op: '>='
+            value: 3
+          - key: intervals_reported
+            op: ==
+            value: true
+          - key: thesis_example_reproduced
+            op: ==
+            value: true
+  qa:
+    name: QA y rendimiento
+    purpose: Define y ejecuta pruebas; comprueba que se cumple lo pedido.
+    tasks:
+      define_tests:
+        name: Definir tests desde los criterios de aceptación
+        tier: medium
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q --collect-only
+      run_tests:
+        name: Ejecutar tests
+        tier: none
+        executor: util:run_tests
+        validators:
+        - type: command
+          run: python -m pytest {project_dir}/tests -q
+      load_perf:
+        name: Carga y rendimiento
+        tier: template
+        executor: template:{template}
+        validators:
+        - type: metric_threshold
+          path: '{project_dir}/reports/perf.json'
+          checks:
+          - key: p95_ms
+            op: <=
+            value: 200
+      parity:
+        name: Paridad Python-Scala sobre los mismos datos
+        tier: none
+        executor: util:parity
+        validators:
+        - type: command
+          run: python fixtures/make_fixtures.py
+        - type: command
+          run: cd scala && sbt -batch "testOnly *BayesSOMSuite -- -z paridad"
+  reviewer_security:
+    name: Revisión y seguridad
+    purpose: Revisión de código, refactor y riesgo de ciberseguridad.
+    tasks:
+      code_review:
+        name: Revisión de código
+        tier: frontier
+        executor: llm
+        validators:
+        - type: llm_judge
+          path: '{output}'
+          rubric: rubrics/revision_codigo.yaml
+          min_score: 4
+      refactor_detection:
+        name: Detectar bloques a refactorizar
+        tier: none
+        executor: util:complexity_report
+        validators:
+        - type: metric_threshold
+          path: '{project_dir}/reports/complexity.json'
+          checks:
+          - key: max_function_lines
+            op: <=
+            value: 60
+      security_risk:
+        name: Riesgo de ciberseguridad
+        tier: frontier
+        executor: llm
+        validators:
+        - type: command
+          run: python -m ruff check {project_dir} --select S
+        - type: regex_absent
+          root: '{project_dir}'
+          patterns:
+          - (?i)api[_-]?key\s*=\s*['"][A-Za-z0-9_\-]{16,}
+          - sk-ant-[A-Za-z0-9_\-]{10,}
+          - AKIA[0-9A-Z]{16}
+  devops:
+    name: DevOps y MLOps
+    purpose: Commits, ramas, CI/CD, infraestructura y monitorización.
+    tasks:
+      commits_ci:
+        name: Commits, PR y CI/CD
+        tier: none
+        executor: util:git_flow
+        validators:
+        - type: conventional_commits
+          range: '{commit_range}'
+        - type: file_exists
+          paths:
+          - .github/workflows/ci.yml
+      infra_as_code:
+        name: Infraestructura como código
+        tier: template
+        executor: template:{template}
+        validators:
+        - type: file_exists
+          paths:
+          - '{project_dir}/observability/docker-compose.yml'
+          - '{project_dir}/observability/filebeat.yml'
+      monitoring:
+        name: Monitorización y alertas
+        tier: small
+        executor: llm
+        validators:
+        - type: file_exists
+          paths:
+          - '{project_dir}/observability/grafana/dashboards/agentic.json'
+      publish_kaggle:
+        name: Publicar en Kaggle (privado primero)
+        tier: none
+        executor: util:kaggle_push
+        validators:
+        - type: file_exists
+          paths:
+          - '{output}/kernel-metadata.json'
+          - '{output}/predicting-is-not-deciding.ipynb'
+        - type: regex_absent
+          root: '{output}'
+          patterns:
+          - '"key"\s*:\s*"[0-9a-f]{32}"'
+          - KAGGLE_KEY\s*=
+        - type: human_approval
+          item: '{id}'
+      publish_pypi:
+        name: Publicar el paquete Python en PyPI
+        tier: human
+        executor: human
+        validators:
+        - type: command
+          run: cd python && python -m build && python -m twine check dist/*
+        - type: human_approval
+          item: '{id}'
+      publish_maven:
+        name: Publicar la librería Scala en Maven Central
+        tier: human
+        executor: human
+        validators:
+        - type: command
+          run: cd scala && sbt -batch publishLocal
+        - type: human_approval
+          item: '{id}'
+  compliance:
+    name: Cumplimiento y costes
+    purpose: Datos personales, AI Act y RGPD, coste.
+    tasks:
+      personal_data:
+        name: Datos personales
+        tier: none
+        executor: util:pii_scan
+        validators:
+        - type: metric_threshold
+          path: '{project_dir}/reports/compliance.json'
+          checks:
+          - key: sensitive_features_in_model
+            op: ==
+            value: 0
+      ai_act_gdpr:
+        name: AI Act y RGPD
+        tier: frontier
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Clasificación de riesgo
+          - Base legal
+          - Datos sensibles
+          - Supervisión humana
+          - Transparencia
+        - type: human_approval
+          item: '{id}'
+      finops:
+        name: Coste (FinOps)
+        tier: none
+        executor: util:cost_report
+        validators:
+        - type: file_exists
+          paths:
+          - '{output}'
+      ai_risk:
+        name: Análisis de riesgos de IA (guía basada en el MIT AI Incident Tracker)
+        tier: frontier
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Delimitación del sistema
+          - Escenarios
+          - Fichas de riesgo
+          - Riesgos de ejecución
+          - Plan de validación
+          - Limitaciones
+        - type: human_approval
+          item: '{id}'
+      license_attribution:
+        name: Licencia y atribución de datos y código
+        tier: none
+        executor: util:license_check
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Licencia y atribución
+        - type: human_approval
+          item: '{id}'
+  manager:
+    name: Gestión y comunicación
+    purpose: Documentación, comunicación, plazo, desvío y riesgo funcional.
+    tasks:
+      docs_comms:
+        name: Documentación y comunicación
+        tier: small
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Qué se ha hecho
+          - Qué falta
+          - Riesgos
+      forecast:
+        name: Plazo y desvío
+        tier: classic_ml
+        executor: classic_ml:forecast
+        validators:
+        - type: metric_threshold
+          path: '{output}'
+          checks:
+          - key: p80_days
+            op: '>='
+            value: 0
+      functional_risk:
+        name: Riesgo funcional
+        tier: medium
+        executor: llm
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Riesgo
+          - Probabilidad
+          - Impacto
+          - Mitigación

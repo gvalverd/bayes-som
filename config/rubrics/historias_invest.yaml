@@ -1,0 +1,12 @@
+# Criterios INVEST para historias de usuario.
+criteria:
+  - id: independiente
+    question: "¿Cada historia se puede entregar sin depender de que otra esté terminada, salvo dependencias declaradas?"
+  - id: valor
+    question: "¿Cada historia dice qué valor aporta y a quién (Como..., quiero..., para...)?"
+  - id: estimable
+    question: "¿Cada historia tiene una estimación en puntos?"
+  - id: pequena
+    question: "¿Ninguna historia supera 8 puntos?"
+  - id: verificable
+    question: "¿Cada historia tiene criterios de aceptación en formato Dado/Cuando/Entonces?"

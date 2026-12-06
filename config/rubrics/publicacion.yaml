@@ -1,0 +1,12 @@
+# Rúbrica para textos que se publican (notebooks, artículos).
+criteria:
+  - id: tesis
+    question: "¿La primera sección dice en dos o tres frases qué aporta frente a lo habitual?"
+  - id: cifras_con_origen
+    question: "¿Toda cifra concreta se calcula en el propio notebook o tiene fuente?"
+  - id: supuestos
+    question: "¿Los supuestos de negocio están marcados como hipotéticos?"
+  - id: limitaciones
+    question: "¿Incluye limitaciones honestas?"
+  - id: sin_exageracion
+    question: "¿Evita afirmar que supera a otros trabajos sin compararlo?"

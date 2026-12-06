@@ -1,0 +1,6 @@
+items:
+  B01: { approved_by: pendiente, date: null }   # especificación y decisiones D1-D4 (Gabriel y José Mira)
+  B07: { approved_by: pendiente, date: null }   # licencia y autoría
+  B09: { approved_by: pendiente, date: null }   # publicar en PyPI
+  B10: { approved_by: pendiente, date: null }   # publicar en Maven Central
+  B12: { approved_by: pendiente, date: null }   # cambio en el framework

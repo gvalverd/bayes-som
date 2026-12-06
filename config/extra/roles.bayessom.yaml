@@ -1,0 +1,91 @@
+# Tareas que bayes-som añade al catálogo de agentic-dev-team.
+# scripts/sync_config.py las fusiona con el roles.yaml del framework en config/.
+
+roles:
+  product:
+    tasks:
+      model_spec:
+        name: "Especificación del modelo, aprobada por los autores"
+        tier: frontier
+        executor: llm
+        validators:
+          - type: markdown_sections
+            path: "{output}"
+            sections: ["Idea", "Modelo de una capa", "Inferencia", "Salidas",
+                       "Dos capas", "Diferencias con el borrador", "Decisiones pendientes"]
+          - type: human_approval
+            item: "{id}"
+
+  developer:
+    tasks:
+      scala_spark:
+        name: "Implementación Scala/Spark de la especificación"
+        tier: frontier
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "cd scala && sbt -batch test"
+          - type: file_exists
+            paths: ["scala/src/main/scala/io/github/gvalverd/bayessom/BayesSOM.scala"]
+
+  qa:
+    tasks:
+      parity:
+        name: "Paridad Python-Scala sobre los mismos datos"
+        tier: none
+        executor: util:parity
+        validators:
+          - type: command
+            run: "python fixtures/make_fixtures.py"
+          - type: command
+            run: "cd scala && sbt -batch \"testOnly *BayesSOMSuite -- -z paridad\""
+
+  ai_evaluator:
+    tasks:
+      som_benchmark:
+        name: "Comparación con SOM clásico y mezcla gaussiana, con repeticiones"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest python/tests -q -k benchmark"
+          - type: metric_threshold
+            path: "python/reports/benchmark.json"
+            checks:
+              - { key: "repetitions", op: ">=", value: 20 }
+              - { key: "methods", op: ">=", value: 3 }
+              - { key: "intervals_reported", op: "==", value: true }
+              - { key: "thesis_example_reproduced", op: "==", value: true }
+
+  devops:
+    tasks:
+      publish_pypi:
+        name: "Publicar el paquete Python en PyPI"
+        tier: human
+        executor: human
+        validators:
+          - type: command
+            run: "cd python && python -m build && python -m twine check dist/*"
+          - type: human_approval
+            item: "{id}"
+      publish_maven:
+        name: "Publicar la librería Scala en Maven Central"
+        tier: human
+        executor: human
+        validators:
+          - type: command
+            run: "cd scala && sbt -batch publishLocal"
+          - type: human_approval
+            item: "{id}"
+
+  software_architect:
+    tasks:
+      upstream_utils:
+        name: "Llevar al framework las utilidades de casos en repositorio aparte"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: file_exists
+            paths: ["{output}"]
+          - type: human_approval
+            item: "{id}"

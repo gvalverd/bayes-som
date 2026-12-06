@@ -1,0 +1,11 @@
+criteria:
+  - id: correccion
+    question: "¿La revisión comprueba que el código hace lo que pide la tarea?"
+  - id: errores
+    question: "¿Señala manejo de errores y casos límite?"
+  - id: tests
+    question: "¿Comprueba que hay tests para el comportamiento nuevo?"
+  - id: seguridad
+    question: "¿Revisa entradas no confiables, secretos y permisos?"
+  - id: accionable
+    question: "¿Cada comentario propone un cambio concreto?"

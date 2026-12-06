@@ -1,0 +1,14 @@
+# Rúbrica cerrada para el juez LLM. Cada criterio puntúa 0 o 1.
+# La puntuación final es la suma; el validador exige un mínimo (min_score).
+# Rúbricas cerradas (sí/no) dan resultados más estables que pedir una nota del 1 al 10.
+criteria:
+  - id: objetivo_medible
+    question: "¿El objetivo de negocio se puede medir con una métrica concreta?"
+  - id: alcance_cerrado
+    question: "¿El documento dice explícitamente qué queda fuera del alcance?"
+  - id: usuarios
+    question: "¿Identifica quién usará el resultado y para qué decisión?"
+  - id: datos
+    question: "¿Describe las fuentes de datos y sus limitaciones conocidas?"
+  - id: riesgos
+    question: "¿Incluye riesgos con una mitigación para cada uno?"

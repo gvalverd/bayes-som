@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+runs/*.jsonl
+scala/target/
+scala/project/target/
+scala/project/project/
+.bsp/
+.idea/

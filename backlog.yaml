@@ -1,0 +1,99 @@
+# Backlog de bayes-som. Mismo esquema que los casos de agentic-dev-team.
+#   python scripts/sync_config.py && agentic --config config plan backlog.yaml --why
+project: bayes-som
+project_dir: python
+base_branch: main
+
+stories:
+  - id: BS-00
+    title: Modelo especificado y aprobado por los autores
+    as_a: autor del modelo
+    i_want: una especificación única que sigan las dos implementaciones
+    so_that: Python y Scala calculen lo mismo y el paper y la librería no se contradigan
+    points: 3
+    acceptance:
+      - "Dado el borrador de Valverde y Mira, cuando se escribe la especificación, entonces recoge el modelo, la inferencia, las salidas, las dos capas y cada diferencia con el borrador con su motivo"
+      - "Dadas las decisiones D1 a D4, cuando Gabriel y José Mira las resuelven, entonces quedan registradas antes de publicar nada"
+  - id: BS-01
+    title: Implementación de referencia en Python
+    as_a: científico de datos
+    i_want: un paquete Python que ajuste el SOM bayesiano de una y dos capas
+    so_that: pueda usarlo en proyectos como KKBox y sirva de referencia para Scala
+    points: 5
+    acceptance:
+      - "Dada una mezcla de cuatro gaussianas separadas, cuando se ajusta un mapa de 6 x 6, entonces la pureza de los nodos supera 0,95 y la conservación de la topología supera 0,5"
+      - "Dado un punto muy alejado de los datos, cuando se calcula su densidad predictiva, entonces se marca como perfil poco conocido, y menos del 5 % de los datos de entrenamiento lo están"
+      - "Dado un estrato pequeño pegado a uno grande, cuando se ajusta el SOM de dos capas, entonces los nodos del estrato pequeño tienen menos de un 5 % de puntos del grande, y el de una capa no"
+  - id: BS-02
+    title: Implementación Scala/Spark con paridad
+    as_a: ingeniero de datos
+    i_want: la misma librería en Scala sobre Spark
+    so_that: pueda ajustar mapas con millones de filas en un clúster
+    points: 8
+    acceptance:
+      - "Dados los mismos criterios que la versión Python, cuando se ejecutan en Spark local, entonces se cumplen"
+      - "Dados los datos de fixtures, cuando se ajustan en Scala, entonces la pureza no baja más de 0,03 de la de Python y la conservación de la topología no difiere más de 0,15"
+      - "Dado un millón de filas en local, cuando se ajusta, entonces el informe da el tiempo por iteración y la memoria del driver"
+  - id: BS-03
+    title: Validación científica con repeticiones
+    as_a: autor del paper
+    i_want: comparar con el SOM clásico y con una mezcla gaussiana, con repeticiones e intervalos
+    so_that: el paper tenga resultados reproducibles y subsane la falta de varianza de la tesis
+    points: 5
+    acceptance:
+      - "Dados al menos 20 repeticiones por configuración, cuando se compara con el SOM clásico y la mezcla gaussiana, entonces el informe da medias e intervalos de error de cuantización, conservación de la topología, contaminación de estratos pequeños y tiempo"
+      - "Dado el ejemplo de la tabla 5.3 de la tesis, cuando se reproduce con repeticiones, entonces el informe dice si la conclusión se mantiene"
+  - id: BS-04
+    title: Publicación como paquete y librería
+    as_a: autor
+    i_want: publicar el paquete en PyPI y la librería en Maven Central
+    so_that: otros puedan usarlo y citarlo
+    points: 3
+    acceptance:
+      - "Dadas la licencia y la autoría decididas, cuando se construyen los paquetes, entonces pasan las comprobaciones de PyPI y de publicación local de sbt"
+      - "Dado el paquete listo, cuando una persona aprueba, entonces se publica con la versión y el resumen de cambios"
+  - id: BS-05
+    title: Utilidades de casos externos en el framework
+    as_a: autor del framework
+    i_want: que agentic-dev-team traiga de serie lo que hoy copian KKBox y bayes-som
+    so_that: un repositorio nuevo no tenga que copiar scripts
+    points: 3
+    acceptance:
+      - "Dadas sync_config, sync_adapter, sync_github y check_reuse copiadas en dos repositorios, cuando se llevan al framework, entonces los dos repositorios las usan desde allí y se borran las copias"
+
+tasks:
+  - { id: B01, story: BS-00, role: product, task: model_spec, branch: docs/especificacion,
+      title: "Especificación del SOM bayesiano y decisiones D1-D4", points: 3, output: spec/MODELO.md,
+      reuse: [A01] }
+  - { id: B02, story: BS-01, role: developer, task: complex_code, branch: feat/python,
+      depends_on: [B01], title: "Gibbs con estadísticos suficientes, una y dos capas, densidad predictiva",
+      points: 5,
+      reuse: [A01, A02],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task B02" }] }
+  - { id: B03, story: BS-01, role: developer, task: dependencies, branch: feat/python,
+      depends_on: [B02], title: "Versiones mínimas y licencias del paquete Python", points: 1,
+      run: "python -m agentic_team.utils.deps python/pyproject.toml" }
+  - { id: B04, story: BS-02, role: developer, task: scala_spark, branch: feat/scala,
+      depends_on: [B02], title: "Compilar, probar y ajustar la versión Scala/Spark", points: 8,
+      reuse: [A02],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task B04" }] }
+  - { id: B05, story: BS-02, role: qa, task: parity, branch: feat/scala,
+      depends_on: [B04], title: "Paridad con Python sobre fixtures", points: 1 }
+  - { id: B06, story: BS-03, role: ai_evaluator, task: som_benchmark, branch: feat/benchmark,
+      depends_on: [B02], title: "Frente a SOM clásico (MiniSom) y mezcla gaussiana, 20 repeticiones, ejemplo de la tesis",
+      points: 5,
+      reuse: [A02],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task B06" }] }
+  - { id: B07, story: BS-04, role: compliance, task: license_attribution, branch: docs/licencia,
+      depends_on: [B01], title: "Licencia, autoría y cita (decisión D2)", points: 1, output: docs/licencia.md }
+  - { id: B08, story: BS-04, role: devops, task: commits_ci, branch: chore/ci,
+      depends_on: [B02, B04], title: "CI de Python y de Scala", points: 1, commit_range: all }
+  - { id: B09, story: BS-04, role: devops, task: publish_pypi, branch: release/python,
+      depends_on: [B03, B06, B07, B08], title: "Publicar bayes-som en PyPI", points: 1 }
+  - { id: B10, story: BS-04, role: devops, task: publish_maven, branch: release/scala,
+      depends_on: [B05, B07, B08], title: "Publicar bayes-som-spark en Maven Central", points: 2 }
+  - { id: B11, story: BS-04, role: manager, task: docs_comms, branch: docs/estado,
+      depends_on: [B06], title: "Estado para Gabriel y José Mira", points: 1, output: docs/estado.md }
+  - { id: B12, story: BS-05, role: software_architect, task: upstream_utils, branch: chore/framework,
+      depends_on: [B08], title: "Pull request al framework con las utilidades de casos externos",
+      points: 3, output: docs/pr-framework-utilidades.md }

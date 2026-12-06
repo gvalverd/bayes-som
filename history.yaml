@@ -1,0 +1,4 @@
+# Velocidad histórica del equipo en puntos por día laborable.
+# DATOS DE EJEMPLO, NO REALES: sustitúyelos por los de tu Jira (puntos cerrados por día).
+source: "datos de ejemplo para la demostración (no proceden de un equipo real)"
+daily_points: [3, 5, 0, 4, 6, 2, 5, 7, 1, 4, 5, 3, 6, 0, 4, 5, 8, 2, 4, 3]

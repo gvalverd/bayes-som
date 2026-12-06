@@ -1,0 +1,42 @@
+# Reglas del enrutador. Se aplican en este orden:
+#   1. Nivel por defecto de la tarea (config/roles.yaml).
+#   2. Ajustes por señales de la tarea (riesgo, tamaño, ficheros sensibles).
+#   3. Si la tarea ya falló antes, se parte del nivel al que se escaló.
+# El resultado siempre queda registrado con el motivo, para poder auditar
+# por qué una tarea fue a un modelo caro.
+
+signals:
+  # Riesgo declarado en el backlog (low | medium | high).
+  risk:
+    high: +1      # sube un nivel
+    low: 0
+
+  # Tamaño estimado en puntos de historia.
+  story_points:
+    - { gte: 8, bump: +1 }
+
+  # Rutas que, si la tarea las toca, exigen al menos cierto nivel.
+  sensitive_paths:
+    min_tier: frontier
+    patterns: ["auth", "security", "payments", "pii", "secrets"]
+
+# Nunca se baja de estos niveles para estas tareas, aunque las señales digan otra cosa.
+floors:
+  reviewer_security.security_risk: frontier
+  product.functional_doc: frontier
+
+# Nunca se sube de aquí sin intervención humana.
+ceilings:
+  developer.routine_code: medium
+
+retries:
+  per_tier: 1          # reintentos en el mismo nivel antes de escalar
+  max_escalations: 2   # escalados automáticos antes de pedir a una persona
+
+# Clasificador opcional: si una tarea no tiene rol/tarea asignados,
+# un modelo mediano la clasifica con este prompt.
+classifier:
+  tier: medium
+  prompt: |
+    Clasifica la tarea en uno de los roles y tareas del catálogo.
+    Devuelve JSON con {"role": "...", "task": "...", "risk": "low|medium|high", "reason": "..."}.
