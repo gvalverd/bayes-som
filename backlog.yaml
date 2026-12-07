@@ -73,6 +73,16 @@ stories:
       - "Dado el diseño del artículo de 2021 como caso base, cuando se comparan una capa, dos capas originales y las variantes mejoradas, entonces se informa aislamiento del outlier, contaminación, potencia de detección y conservación de distancias"
       - "Dados al menos dos conjuntos de datos reales con grupos raros, cuando se aplican los mismos métodos, entonces se informan las mismas medidas"
       - "Dado el análisis de sensibilidad, cuando se varían tamaño del mapa, sigma, tasa, peso y distancia del outlier y reparto de estratos, entonces se dice de qué depende el resultado"
+  - id: BS-08
+    title: Ejemplo de uso con datos de suscripciones
+    as_a: usuario del paquete
+    i_want: un conjunto de ejemplo realista de clientes con baja, inactivos y descuentos
+    so_that: pueda probar el SOM bayesiano de una y dos capas en un caso de negocio sin descargar nada
+    points: 5
+    acceptance:
+      - "Dado el paquete instalado, cuando llamo a bayessom.datasets.make_subscription_panel(seed), entonces obtengo un panel sintético con estratos, un grupo raro de inactivos que pagan y efectos conocidos"
+      - "Dados mis propios ficheros de KKBox descargados de Kaggle, cuando llamo a bayessom.datasets.load_kkbox(ruta), entonces obtengo el mismo formato, y el paquete nunca incluye ni descarga esos datos"
+      - "Dado el ejemplo, cuando ejecuto el cuaderno de la documentación, entonces muestra el aislamiento del grupo raro y la detección de perfiles nuevos con las medidas del protocolo (B17)"
   - id: BS-05
     title: Utilidades de casos externos en el framework
     as_a: autor del framework
@@ -139,3 +149,6 @@ tasks:
   - { id: B20, story: BS-07, role: manager, task: docs_comms, branch: docs/paper2,
       depends_on: [B19], title: "Borrador LaTeX del artículo nuevo para José y Beatriz", points: 3,
       output: paper2/estado.md }
+  - { id: B23, story: BS-08, role: developer, task: complex_code, branch: feat/datos-ejemplo,
+      depends_on: [B17], title: "datasets: gemelo sintético de suscripciones (parámetros de kkbox T51) y lector de KKBox local",
+      points: 5 }
