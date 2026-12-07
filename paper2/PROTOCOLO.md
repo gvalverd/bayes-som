@@ -1,7 +1,7 @@
 # Protocolo experimental del artículo nuevo (B17)
 
-> Borrador del 6 de diciembre de 2026, para revisión de Gabriel Valverde, José Mira y
-> Beatriz. Se fija **antes de ejecutar** los experimentos de B19. Cualquier cambio después
+> **Aprobado el 7 de diciembre de 2026** por Gabriel Valverde, con la conformidad de José
+> Mira, que delega en él (B17). Se fija **antes de ejecutar** los experimentos de B19. Cualquier cambio después
 > de aprobarlo se anota en la sección "Registro de cambios", con fecha y motivo, y los
 > resultados se publican salgan como salgan.
 
@@ -17,13 +17,17 @@ añade la versión bayesiana: incertidumbre y detección de perfiles nunca visto
 
 Confirmatorias: se contrastan con el análisis fijado aquí.
 
-- **H1.** En la primera capa, la contaminación de los nodos del grupo raro es menor que en un
-  único mapa del mismo tamaño total.
-- **H2.** Con la combinación original de la tesis (V1), la contaminación en el mapa final no
-  es menor que con un único mapa.
-- **H3.** Al menos una variante de la segunda capa (V2-V6) reduce la contaminación en el mapa
-  final frente a V1 **sin empeorar** la conservación global más allá del margen de no
-  inferioridad.
+- **H1.** En la primera capa, el grupo raro está mejor representado que en un único mapa del
+  mismo tamaño total: menos contaminación (M2) y mejor aislamiento (M1).
+- **H2.** Con la combinación original de la tesis (V1), el grupo raro no está mejor
+  representado en el mapa final que con un único mapa (ni en M2 ni en M1).
+- **H3.** Al menos una variante de la segunda capa (V2-V6) representa mejor el grupo raro que
+  V1 en el mapa final (M2 y M1) **sin empeorar** la conservación global más allá del margen de
+  no inferioridad.
+
+M1 y M2 son **coprimarias**: ninguna basta sola. H1 y H3 se consideran apoyadas cuando las dos
+van en la dirección esperada y al menos una es significativa después de la corrección de Holm
+sobre las dos medidas; H2, cuando ninguna de las dos mejora de forma significativa.
 - **H4.** Entrenando sin el grupo raro, la densidad predictiva del SOM bayesiano lo detecta
   mejor (AUC) que el error de cuantificación del SOM clásico.
 
@@ -85,7 +89,7 @@ da los mismos pesos que V1.
 
 ## Medidas
 
-Principales (para H1-H3):
+Coprimarias (para H1-H3):
 
 - **M1, aislamiento.** La medida del artículo de 2021: distancia media entre los
   representantes de los puntos del grupo raro (pesos de su nodo ganador) y el centro del
@@ -111,8 +115,9 @@ De control (no inferioridad):
     niveles de vecindario ni fondo. Coste entre nodos: distancia euclídea entre las
     posiciones del mapa (`node_cost(..., "grid")`), sin los pesos, para no medir el espacio
     original con el espacio original. Con ese coste √GD\* es una métrica entre imágenes.
-  - distancia de grafo como **camino más corto (Dijkstra)** sobre el grafo de vecinos
-    ponderado por la distancia entre prototipos.
+  - distancia de grafo sobre el grafo de vecinos ponderado por la distancia entre
+    prototipos, con **las dos definiciones**: camino más corto (Dijkstra) y camino dentro del
+    árbol de expansión mínima (Kruskal), que es la que usó la tesis a propósito.
 
   Para cada una, además de Spearman: stress-1 con escala óptima (`stress_scaled`), prueba de
   Mantel con 999 permutaciones, el mismo cálculo con un mapa nulo (prototipos permutados) y
@@ -120,8 +125,7 @@ De control (no inferioridad):
   continuity con k = 10.
 
   Se informa además de la distancia de imagen de la tesis (niveles 1/0,75/0,5/0,25, sin
-  centrar y centrada), de la distancia de grafo en el
-  árbol de expansión mínima (Kruskal, como sensibilidad), del error de cuantificación, del
+  centrar y centrada), del error de cuantificación, del
   error topográfico y, en los modelos bayesianos, de la imagen bayesiana de `quality`
   (`bayesian_report`: grafo esperado, Wasserstein e IMED). Las sumas de diferencias absolutas de la tesis dependen de la escala y
   del tamaño de muestra, así que solo se dan como referencia.
@@ -136,14 +140,18 @@ Coste: tiempo de ajuste y memoria, con la máquina y las versiones anotadas.
 ## Repeticiones y análisis estadístico
 
 - **Piloto.** 5 repeticiones de D0 para estimar la variabilidad de las diferencias pareadas
-  de M2 y M4. Si con 30 repeticiones no se alcanza una potencia del 80 % para detectar una
+  de M1, M2 y M4. Si con 30 repeticiones no se alcanza una potencia del 80 % para detectar una
   diferencia de 0,05 en M2, se aumenta el número antes de ejecutar el resto. El piloto no
   entra en el análisis.
-- **Mínimo de 30 repeticiones** por configuración. Semillas 1 a n, fijadas aquí.
+- **Mínimo de 30 repeticiones** por configuración. Semillas fijadas aquí y distintas de las
+  de las líneas experimentales anteriores (1000-1019 y 5000-5019, ver
+  `LINEAS-EXPERIMENTALES.md`): datos `default_rng(r)` con r = 1…n; repartos aleatorios de
+  estratos `default_rng(3000 + r)`; SOM clásico `random_seed = r`; piloto r = 10000…10004.
 - Para cada medida, configuración y método: media, desviación típica y mediana.
 - **Contrastes:** diferencias pareadas frente al método de referencia (V0 para H1 y H2, V1
   para H3), con intervalo bootstrap al 95 % (10.000 remuestreos) y prueba de rangos con
-  signo de Wilcoxon. Corrección de Holm dentro de cada hipótesis, por configuración. Tamaño
+  signo de Wilcoxon. Corrección de Holm dentro de cada hipótesis, por configuración, sobre
+  las dos medidas coprimarias y, en H3, sobre todas las variantes. Tamaño
   del efecto: mediana de la diferencia y correlación biserial de rangos.
 - **H4:** AUC con intervalo de DeLong por repetición, y diferencia pareada de AUC entre
   bayesiano y clásico con el mismo procedimiento.
@@ -160,7 +168,7 @@ nivel y variando un parámetro cada vez:
 - Ambos: tamaño de los mapas de la primera capa, topología rectangular o hexagonal, e
   inicialización por componentes principales o aleatoria (sección 5.2.4).
 - Bayesiano: rejilla de ℓ, priors e iteraciones y periodo de calentamiento.
-- Medidas: distancia de grafo en el árbol de Kruskal; distancia de imagen de la tesis con
+- Medidas: distancia de imagen de la tesis con
   otros niveles (sin fondo, más estrechos, solo el ganador), con α de 0 a 1 en
   δ = α · d_D + (1 − α) · GR, y en forma sin centrar, centrada y GD\*; GD\* con los costes
   δ, Manhattan en el mapa y euclídeo en el mapa.
@@ -195,15 +203,22 @@ Se informa de M2, M3 y M4 con 30 submuestras.
 - Comparar con otros métodos de detección de anomalías salvo como referencia en los datos
   reales (por ejemplo, Isolation Forest), si los coautores lo piden.
 
-## Decisiones pendientes
+## Decisiones
 
-1. **Medida principal:** M2 (contaminación) o M1 (aislamiento) como medida primaria única.
-   Propuesta: M2, porque mide directamente la mezcla en el mapa final.
-2. **Margen de no inferioridad** de −0,02 en Spearman, con GD\* y coste `grid`.
-3. **Revista de destino.** El pull request #32 prepara un esqueleto para Neurocomputing; falta confirmarlo con los coautores.
-4. **Autoría del artículo nuevo.** La del paquete ya está aprobada (B07: Valverde y Mira); falta decidir cómo entra Beatriz.
-5. **Si la distancia de grafo de la tesis era intencionadamente la del árbol de Kruskal.**
-   El protocolo usa Dijkstra como principal y el árbol como sensibilidad.
+Tomadas el 7 de diciembre de 2026 al aprobar el protocolo:
+
+1. **Medidas principales:** contaminación (M2) y aislamiento (M1) como coprimarias. La
+   contaminación no puede ser la única.
+2. **Margen de no inferioridad:** −0,02 en Spearman, con GD\* y coste `grid`.
+3. **Autoría del artículo nuevo:** Gabriel Valverde y José Mira. Beatriz González-Pérez queda
+   fuera por ahora.
+4. **Distancia de grafo:** la tesis usó el árbol de Kruskal a propósito. Se usan las dos,
+   Dijkstra y Kruskal, en M4.
+
+Pendiente:
+
+5. **Revista de destino.** El esqueleto del pull request #32 es para Neurocomputing; falta
+   confirmarlo.
 
 ## Registro de cambios
 
@@ -213,4 +228,5 @@ Se informa de M2, M3 y M4 con 30 submuestras.
 | 2026-12-07 | D0 corregido (el grupo raro está en los estratos 2 y 4, sin su clon); D3 con los controles de estratos al azar y un solo estrato; D7 (ruido en z − x) | Lectura de la tabla 5.2 y de la singularidad de la covarianza |
 | 2026-12-07 | V6 (representación del prototipo en la segunda capa) y H3 ampliada a V2-V6. **Se añadió después de ver ejecuciones exploratorias** de B18 (20 repeticiones de D0, semillas 1000-1019) | Transparencia: H3 deja de ser ciega para V6 |
 | 2026-12-07 | M4 con GD\* (pertenencia sin fondo, coste euclídeo en el mapa), stress con escala óptima, Mantel, mapa nulo, referencia y trustworthiness/continuity; la imagen de la tesis pasa a sensibilidad | La imagen de la tesis sin centrar no es cero en la diagonal y su resultado depende de los niveles (B21) |
-| 2026-12-07 | Ejecuciones exploratorias antes de aprobar el protocolo: variantes (B18), sensibilidad de la distancia de imagen (B21) y de los estratos, 20 repeticiones de D0, semillas 1000-1019 y 5000-5019 | No entran en los contrastes confirmatorios, que usan las semillas 1 a n |
+| 2026-12-07 | Ejecuciones anteriores a la aprobación (reproducción del capítulo 5, variantes de la segunda capa, sensibilidad de la distancia de imagen y de los estratos, aislamiento por estratos, ruido en z − x): se registran como **líneas experimentales propias** (E1-E6), con sus condiciones, datos, semillas y resultados, en `LINEAS-EXPERIMENTALES.md` | No contrastan H1-H4; las ejecuciones confirmatorias usan semillas distintas |
+| 2026-12-07 | Aprobación (Gabriel Valverde, con la conformidad de José Mira). M1 y M2 coprimarias; distancia de grafo con Dijkstra y Kruskal; Beatriz fuera por ahora; semillas de B19 fijadas | Decisiones al aprobar |
