@@ -1,6 +1,7 @@
 """Sensibilidad a los estratos, al ruido en z − x y a la medida de conservación.
 
-Exploratorio: se ejecutó antes de aprobar el protocolo (B17) y no entra en B19.
+Línea experimental E6 (``paper2/LINEAS-EXPERIMENTALES.md``). No contrasta las
+hipótesis del protocolo: las ejecuciones confirmatorias (B19) usan semillas nuevas.
 
 Con los datos del capítulo 5 (``thesis_ch5.simulate``, mismas semillas) se cambia el reparto
 en estratos de los modelos de dos capas y, opcionalmente, se añade ruido en la dirección

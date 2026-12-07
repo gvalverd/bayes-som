@@ -1,6 +1,7 @@
 """¿La mejora del aislamiento del outlier con dos capas viene de los estratos?
 
-Exploratorio: se ejecutó antes de aprobar el protocolo (B17) y no entra en B19.
+Línea experimental E5 (``paper2/LINEAS-EXPERIMENTALES.md``). No contrasta las
+hipótesis del protocolo: las ejecuciones confirmatorias (B19) usan semillas nuevas.
 
 SOM clásico (MiniSom), datos del capítulo 5 (``thesis_ch5.simulate``, mismas semillas).
 Para una capa y para dos capas con cada reparto de ``strata_sensitivity.DESIGNS`` se miden
