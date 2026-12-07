@@ -12,7 +12,8 @@ capas (un mapa de 10 × 10 por estrato y uno final de 10 × 10 sobre sus prototi
 
 Medidas por repetición y modelo:
 - conservación del espacio métrico (``bayessom.quality``) con la distancia de imagen y la
-  de grafo de la tesis (suma de diferencias absolutas, Frobenius reescalado y Spearman) y,
+  de grafo de la tesis (suma de diferencias absolutas, Frobenius reescalado, stress con
+  escala óptima y Spearman) y,
   con la imagen de pertenencia de cada punto, las variantes (a) y (b), el grafo esperado,
   Wasserstein e IMED (Spearman). El SOM clásico usa la imagen 0/1 del ganador;
 - representación del outlier: contaminación de sus nodos en el mapa final y, en dos capas,
@@ -138,11 +139,13 @@ def contamination(nodes: np.ndarray, comp: np.ndarray) -> float:
 def measures(model, x, comp, winners, images, idx, ot_idx, first_nodes=None) -> dict:
     from bayessom.quality import (
         conservation,
+        energy_image_distance,
         expected_distance,
         graph_distance,
         grid_kernel,
         image_distance,
         imed_distance,
+        intensity,
         joint_image_distance,
         node_cost,
         wasserstein_distance,
@@ -155,6 +158,10 @@ def measures(model, x, comp, winners, images, idx, ot_idx, first_nodes=None) -> 
     img_t = conservation(xs, image_distance(w, c, win))
     img_tc = conservation(xs, image_distance(w, c, win, centred=True))
     gra = conservation(xs, graph_distance(w, c, win))
+    mem = conservation(xs, expected_distance(img, delta, centred=True))
+    # GD* (diferencias de imágenes normalizadas): con la imagen de la tesis y con la pertenencia
+    gds_t = conservation(xs, energy_image_distance(intensity(c, win), delta))
+    gds_m = conservation(xs, energy_image_distance(img, delta))
     pos = np.searchsorted(idx, ot_idx)
     out_mean = x[comp == OUTLIER].mean(0)
     rep = w[winners[comp == OUTLIER]]
@@ -162,10 +169,18 @@ def measures(model, x, comp, winners, images, idx, ot_idx, first_nodes=None) -> 
         "image_thesis_sum_abs": img_t.sum_abs_diff,
         "image_thesis_spearman": img_t.spearman,
         "image_thesis_centred_spearman": img_tc.spearman,
+        "image_thesis_stress": img_t.stress_scaled,
+        "image_thesis_centred_stress": img_tc.stress_scaled,
         "graph_sum_abs": gra.sum_abs_diff,
+        "graph_stress": gra.stress_scaled,
         "graph_frobenius_scaled": gra.frobenius_scaled,
         "graph_spearman": gra.spearman,
-        "image_membership_spearman": conservation(xs, expected_distance(img, delta, centred=True)).spearman,
+        "image_membership_spearman": mem.spearman,
+        "image_membership_stress": mem.stress_scaled,
+        "image_gdstar_thesis_spearman": gds_t.spearman,
+        "image_gdstar_thesis_stress": gds_t.stress_scaled,
+        "image_gdstar_membership_spearman": gds_m.spearman,
+        "image_gdstar_membership_stress": gds_m.stress_scaled,
         "image_joint_spearman": conservation(xs, joint_image_distance(img, delta)).spearman,
         "graph_expected_spearman": conservation(
             xs, expected_distance(img, node_cost(w, c, "graph"), centred=True)).spearman,

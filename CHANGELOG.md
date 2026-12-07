@@ -12,6 +12,18 @@
   `docs/reproduccion-tesis-cap5.md`.
 - Scala (B13): `Quality.scala` con las mismas medidas y paridad numérica con Python
   (`fixtures/quality_expected.json`); compila con JDK 17 y pasan 19 pruebas.
+- `TwoLayerBayesSOM` (B18): variantes de la segunda capa (mapa mayor, pesos `stratum`,
+  `uniform` o `rare`, prior de ruido bajo, etiqueta jerárquica y prototipo como media y
+  desviación con `representation="draws"`, `"whiten"` o `"mean_sd"`); `refit_second`
+  reajusta solo la segunda capa. Benchmark en `benchmarks/two_layer_variants.py`.
+- `conservation`: stress-1 con escala óptima (`stress_scaled`), que no depende de la escala
+  de la distancia del mapa; también en Scala.
+- `energy_image_distance` (GD*): distancia de imagen corregida, con las diferencias de las
+  imágenes normalizadas en lugar de las imágenes; GD*(A, A) = 0 y √GD* es una métrica entre
+  imágenes. Medidas `image_gdstar_*` en `thesis_ch5.py` y sensibilidad de la distancia de
+  imagen a niveles, α y forma en `benchmarks/image_sensitivity.py` (B21). Discusión en
+  `docs/notas-distancia-imagen.md`; correcciones del tribunal en
+  `papers/correcciones-tribunal.md` (B22).
 - `papers/`: esqueletos en LaTeX para The R Journal, Applied Category Theory (EPTCS) y
   Neurocomputing.
 

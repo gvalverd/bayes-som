@@ -132,10 +132,16 @@ tasks:
       title: "Protocolo experimental del artículo nuevo, fijado antes de ejecutar", points: 3,
       output: paper2/PROTOCOLO.md }
   - { id: B18, story: BS-07, role: developer, task: complex_code, branch: feat/dos-capas-v2,
-      depends_on: [B17, B02], title: "Variantes de la segunda capa: mapa mayor, pesos, ruido bajo, etiqueta jerárquica",
+      depends_on: [B17, B02], title: "Variantes de la segunda capa: mapa mayor, pesos, ruido bajo, etiqueta jerárquica, prototipo como media y desviación (V5)",
       points: 5 }
   - { id: B19, story: BS-07, role: ai_evaluator, task: som_benchmark, branch: feat/experimentos-paper2,
       depends_on: [B18], title: "Simulaciones con 30 repeticiones, sensibilidad y datos reales", points: 8 }
   - { id: B20, story: BS-07, role: manager, task: docs_comms, branch: docs/paper2,
       depends_on: [B19], title: "Borrador LaTeX del artículo nuevo para José y Beatriz", points: 3,
       output: paper2/estado.md }
+  - { id: B21, story: BS-07, role: ai_evaluator, task: som_benchmark, branch: feat/sensibilidad-imagen,
+      depends_on: [B18], title: "Sensibilidad de la distancia de imagen a los niveles 1/0,75/0,5/0,25, a α/β y a la normalización 2/(K(K−1)) (comentario del tribunal, p. 104)",
+      points: 3 }
+  - { id: B22, story: BS-07, role: manager, task: docs_comms, branch: docs/correcciones-tribunal,
+      depends_on: [], title: "Correcciones de las anotaciones del tribunal (A. G. Nogales) para los papers: GD bien escrita y con GD(x,x)=0 (diferencias de imágenes normalizadas), representación frente a estructura inducida (clásico: partición en celdas; bayesiano: representación propia e inyectiva si los prototipos generan el espacio), topología ⊂ Borel, la medida viene de los datos, composición de núcleos, covarianza singular de (x, y, z), pesos φ_k, α₁ y σ₁, entropía, teorema de α(t); ver docs/notas-distancia-imagen.md",
+      points: 2, output: papers/correcciones-tribunal.md }

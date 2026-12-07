@@ -123,6 +123,7 @@ class MetricConservation:
     sum_abs_diff: float        # como en la tabla 5.3 (escala original)
     frobenius_scaled: float    # ‖D/mean(D) − M/mean(M)‖_F / n: comparable entre mapas
     spearman: float            # orden de las distancias conservado (1 = perfecto)
+    stress_scaled: float = float("nan")  # stress-1 con el mapa reescalado al mejor factor
 
 
 def conservation(x: np.ndarray, d_map: np.ndarray) -> MetricConservation:
@@ -131,8 +132,13 @@ def conservation(x: np.ndarray, d_map: np.ndarray) -> MetricConservation:
     iu = np.triu_indices(x.shape[0], 1)
     a, b = d_orig[iu], d_map[iu]
     scaled = np.sqrt(((a / a.mean() - b / b.mean()) ** 2).sum() * 2) / x.shape[0]
+    # stress-1 de Kruskal con escala óptima: s = argmin Σ(a − s·b)², stress = √(Σ(a − s·b)² / Σa²).
+    # No depende de la escala de la distancia del mapa (la de imagen de la tesis es ~7 veces
+    # menor que la original, y su suma de diferencias mide sobre todo esa diferencia de escala).
+    s_opt = (a @ b) / (b @ b) if b @ b > 0 else 0.0
+    stress = np.sqrt(((a - s_opt * b) ** 2).sum() / (a @ a))
     return MetricConservation(float(np.abs(a - b).sum() * 2), float(scaled),
-                              float(spearmanr(a, b).correlation))
+                              float(spearmanr(a, b).correlation), float(stress))
 
 
 def thesis_report(model, x: np.ndarray, sample: int = 500, alpha: float = 0.5,
@@ -227,6 +233,29 @@ def expected_distance(images: np.ndarray, cost: np.ndarray, centred: bool = Fals
     p = np.asarray(images, float)
     d = p @ np.asarray(cost, float) @ p.T
     return _centre(d) if centred else d
+
+
+def energy_image_distance(images: np.ndarray, cost: np.ndarray, root: bool = True) -> np.ndarray:
+    """Distancia de imagen corregida (GD*): diferencias de imágenes en lugar de imágenes.
+
+    GD*(A, B) = −½ Σₖₗ (Aₖ − Bₖ)(Aₗ − Bₗ) C(k, l), con cada imagen normalizada a suma 1.
+    Es la versión centrada de la distancia de imagen de la tesis y la distancia de energía
+    entre las dos imágenes vistas como distribuciones sobre los nodos. GD*(A, A) = 0 y, si
+    el coste es de tipo negativo (``node_cost(..., "delta")`` lo es: Manhattan en el mapa y
+    euclídea entre pesos), GD* ≥ 0 y √GD* es una pseudodistancia; con una parte euclídea
+    entre pesos distintos (β > 0), una métrica entre imágenes.
+
+    Sirve con la imagen de la tesis (``intensity``) y con la pertenencia bayesiana.
+    ``root=True`` devuelve √GD*. Ver docs/notas-distancia-imagen.md, sección 8.
+    """
+    p = np.asarray(images, float)
+    s = p.sum(1, keepdims=True)
+    if np.any(s <= 0):
+        raise ValueError("cada imagen debe tener masa positiva")
+    p = p / s
+    d = np.clip(_centre(p @ np.asarray(cost, float) @ p.T), 0.0, None)   # redondeo
+    np.fill_diagonal(d, 0.0)
+    return np.sqrt(d) if root else d
 
 
 def joint_image_distance(images: np.ndarray, cost: np.ndarray) -> np.ndarray:

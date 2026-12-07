@@ -11,7 +11,8 @@ import Linalg.Mat
 /** Comparación entre la matriz de distancias originales y la del mapa (python: MetricConservation). */
 final case class MetricConservation(sumAbsDiff: Double,       // como en la tabla 5.3 (escala original)
                                     frobeniusScaled: Double,  // ‖D/mean(D) − M/mean(M)‖_F / n
-                                    spearman: Double)         // orden de las distancias conservado
+                                    spearman: Double,         // orden de las distancias conservado
+                                    stressScaled: Double = Double.NaN) // stress-1 con escala óptima
 
 /** Ajustes con que se calculó un informe. */
 final case class QualitySettings(nPoints: Int, alpha: Double, diagonals: Boolean, centred: Boolean,
@@ -214,7 +215,11 @@ object Quality {
     val ma = a.sum / a.length; val mb = b.sum / b.length
     val ss = a.indices.map { t => val d = a(t) / ma - b(t) / mb; d * d }.sum
     val sad = a.indices.map(t => math.abs(a(t) - b(t))).sum
-    MetricConservation(sad * 2, math.sqrt(ss * 2) / n, BayesSOMModel.spearman(a, b))
+    // stress-1 de Kruskal con el mapa reescalado al mejor factor (no depende de la escala del mapa)
+    val ab = a.indices.map(t => a(t) * b(t)).sum; val bb = b.map(v => v * v).sum; val aa = a.map(v => v * v).sum
+    val s = if (bb > 0) ab / bb else 0.0
+    val stress = math.sqrt(a.indices.map { t => val d = a(t) - s * b(t); d * d }.sum / aa)
+    MetricConservation(sad * 2, math.sqrt(ss * 2) / n, BayesSOMModel.spearman(a, b), stress)
   }
 
   // ------------------------------------------------------------------ imagen bayesiana (v0.3)

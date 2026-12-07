@@ -41,6 +41,19 @@ class QualitySuite extends AnyFunSuite {
 
   // ------------------------------------------------------------------ test_quality.py
 
+  test("stress con escala óptima: cero si el mapa es proporcional e invariante a la escala") {
+    val rng = new scala.util.Random(0)
+    val x = Array.fill(30, 3)(rng.nextGaussian())
+    def dist(a: Array[Double], b: Array[Double]) = math.sqrt(a.zip(b).map { case (u, v) => (u - v) * (u - v) }.sum)
+    val d = Array.tabulate(30, 30)((i, j) => dist(x(i), x(j)))
+    assert(Quality.conservation(x, d.map(_.map(_ * 0.1))).stressScaled < 1e-12)
+    val noise = Array.tabulate(30, 30)((i, j) => 0.5 * math.abs(math.sin(i * 31 + j * 17)))
+    val noisy = Array.tabulate(30, 30)((i, j) => d(i)(j) + noise(math.min(i, j))(math.max(i, j)))
+    val s1 = Quality.conservation(x, noisy).stressScaled
+    val s7 = Quality.conservation(x, noisy.map(_.map(_ * 7))).stressScaled
+    assert(s1 > 0 && s1 < 1 && math.abs(s1 - s7) < 1e-12)
+  }
+
   test("imagen del nodo (1,1) del ejemplo de juguete, como en la tesis") {
     val img = intensity(Coords, Array(0, 8))
     assertClose(Array(img(0)), Array(Array(1, .75, .5, .75, .5, .25, .5, .25, .25)), 1e-12)
