@@ -4,6 +4,19 @@
 roles:
   product:
     tasks:
+      experiment_protocol:
+        name: "Protocolo experimental fijado antes de ejecutar, aprobado por los autores"
+        tier: frontier
+        executor: llm
+        validators:
+          - type: markdown_sections
+            path: "{output}"
+            sections: ["Pregunta", "Hipótesis", "Diseños simulados", "Métodos comparados",
+                       "Medidas", "Repeticiones y análisis estadístico", "Análisis de sensibilidad",
+                       "Datos reales", "Decisiones pendientes", "Registro de cambios"]
+          - type: human_approval
+            item: "{id}"
+
       model_spec:
         name: "Especificación del modelo, aprobada por los autores"
         tier: frontier

@@ -128,7 +128,7 @@ tasks:
       run: "cd r && R CMD build bayessom && R CMD check --as-cran bayessom_*.tar.gz" }
   - { id: B16, story: BS-06, role: devops, task: publish_cran, branch: release/r,
       depends_on: [B15, B07], title: "Envío a CRAN", points: 1 }
-  - { id: B17, story: BS-07, role: product, task: model_spec, branch: docs/protocolo-paper2,
+  - { id: B17, story: BS-07, role: product, task: experiment_protocol, branch: docs/protocolo-paper2,
       title: "Protocolo experimental del artículo nuevo, fijado antes de ejecutar", points: 3,
       output: paper2/PROTOCOLO.md }
   - { id: B18, story: BS-07, role: developer, task: complex_code, branch: feat/dos-capas-v2,
