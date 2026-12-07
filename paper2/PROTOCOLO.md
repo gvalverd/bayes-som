@@ -1,11 +1,9 @@
 # Protocolo experimental del artículo nuevo (B17)
 
-> **Aprobado el 7 de diciembre de 2026** por Gabriel Valverde, José Mira y Beatriz (versión
-> fusionada en `main` con el pull request #33, commit e0ceacf). Queda fijado **antes de
-> ejecutar** los experimentos confirmatorios de B19. Cualquier cambio a partir de ahora se
-> anota en la sección "Registro de cambios", con fecha y motivo, y los resultados se publican
-> salgan como salgan. Las ejecuciones anteriores a la aprobación son exploratorias (ver el
-> registro) y no entran en los contrastes confirmatorios.
+> Borrador del 6 de diciembre de 2026, para revisión de Gabriel Valverde, José Mira y
+> Beatriz. Se fija **antes de ejecutar** los experimentos de B19. Cualquier cambio después
+> de aprobarlo se anota en la sección "Registro de cambios", con fecha y motivo, y los
+> resultados se publican salgan como salgan.
 
 ## Pregunta
 
@@ -216,5 +214,3 @@ Se informa de M2, M3 y M4 con 30 submuestras.
 | 2026-12-07 | V6 (representación del prototipo en la segunda capa) y H3 ampliada a V2-V6. **Se añadió después de ver ejecuciones exploratorias** de B18 (20 repeticiones de D0, semillas 1000-1019) | Transparencia: H3 deja de ser ciega para V6 |
 | 2026-12-07 | M4 con GD\* (pertenencia sin fondo, coste euclídeo en el mapa), stress con escala óptima, Mantel, mapa nulo, referencia y trustworthiness/continuity; la imagen de la tesis pasa a sensibilidad | La imagen de la tesis sin centrar no es cero en la diagonal y su resultado depende de los niveles (B21) |
 | 2026-12-07 | Ejecuciones exploratorias antes de aprobar el protocolo: variantes (B18), sensibilidad de la distancia de imagen (B21) y de los estratos, 20 repeticiones de D0, semillas 1000-1019 y 5000-5019 | No entran en los contrastes confirmatorios, que usan las semillas 1 a n |
-| 2026-12-07 | Ejecuciones exploratorias del mismo día, lanzadas antes de la aprobación: sensibilidad a los estratos ampliada (Mahalanobis, ruido en z − x y distancia de grafo) y aislamiento del SOM clásico según el reparto, 20 repeticiones de D0, semillas 1000-1019, 5000-5019 y 7000-7019 | Exploratorias, como las anteriores; el efecto del reparto sobre el aislamiento se contrasta en D3 |
-| 2026-12-07 | **Protocolo aprobado** por Gabriel Valverde, José Mira y Beatriz | B17 |
