@@ -149,6 +149,6 @@ tasks:
   - { id: B20, story: BS-07, role: manager, task: docs_comms, branch: docs/paper2,
       depends_on: [B19], title: "Borrador LaTeX del artículo nuevo para José y Beatriz", points: 3,
       output: paper2/estado.md }
-  - { id: B21, story: BS-08, role: developer, task: complex_code, branch: feat/datos-ejemplo,
+  - { id: B23, story: BS-08, role: developer, task: complex_code, branch: feat/datos-ejemplo,
       depends_on: [B17], title: "datasets: gemelo sintético de suscripciones (parámetros de kkbox T51) y lector de KKBox local",
       points: 5 }
