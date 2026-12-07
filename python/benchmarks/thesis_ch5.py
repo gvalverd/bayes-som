@@ -24,7 +24,7 @@ Medidas por repetición y modelo:
     python benchmarks/thesis_ch5.py --repetitions 20 --workers 6 --topology hexagonal
 
 Escribe un JSON con el resumen y un CSV con una fila por repetición y modelo (para las
-comparaciones pareadas del cuaderno ``notebooks/thesis_ch5.ipynb``).
+comparaciones pareadas del cuaderno de análisis, que se guarda con los resultados).
 """
 
 from __future__ import annotations

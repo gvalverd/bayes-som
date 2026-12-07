@@ -144,4 +144,4 @@ tasks:
       points: 3 }
   - { id: B22, story: BS-07, role: manager, task: docs_comms, branch: docs/correcciones-tribunal,
       depends_on: [], title: "Correcciones de las anotaciones del tribunal (A. G. Nogales) para los papers: GD bien escrita y con GD(x,x)=0 (diferencias de imágenes normalizadas), representación frente a estructura inducida (clásico: partición en celdas; bayesiano: representación propia e inyectiva si los prototipos generan el espacio), topología ⊂ Borel, la medida viene de los datos, composición de núcleos, covarianza singular de (x, y, z), pesos φ_k, α₁ y σ₁, entropía, teorema de α(t); ver docs/notas-distancia-imagen.md",
-      points: 2, output: papers/correcciones-tribunal.md }
+      points: 2, output: "bayes-som-paper (privado): papers/correcciones-tribunal.md" }
