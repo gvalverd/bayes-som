@@ -83,6 +83,17 @@ stories:
       - "Dado el paquete instalado, cuando llamo a bayessom.datasets.make_subscription_panel(seed), entonces obtengo un panel sintético con estratos, un grupo raro de inactivos que pagan y efectos conocidos"
       - "Dados mis propios ficheros de KKBox descargados de Kaggle, cuando llamo a bayessom.datasets.load_kkbox(ruta), entonces obtengo el mismo formato, y el paquete nunca incluye ni descarga esos datos"
       - "Dado el ejemplo, cuando ejecuto el cuaderno de la documentación, entonces muestra el aislamiento del grupo raro y la detección de perfiles nuevos con las medidas del protocolo (B17)"
+  - id: BS-09
+    title: "Artículo B: cómo medir si un SOM conserva el espacio"
+    as_a: autor (con José Mira)
+    i_want: un artículo sobre las medidas de conservación de la tesis (imagen, GD*, grafo con Dijkstra y Kruskal) frente a las estándar
+    so_that: el artículo del modelo (BS-07) pueda justificar sus medidas y las correcciones del tribunal queden publicadas
+    points: 5
+    acceptance:
+      - "Dado el protocolo del artículo B, cuando se ejecutan los experimentos, entonces usan semillas distintas de las líneas E1-E6"
+      - "Dada la sensibilidad de la distancia de imagen (E3), cuando se repite con semillas nuevas, entonces se informa si las conclusiones se mantienen"
+      - "Dadas las dos definiciones de la distancia de grafo, cuando se comparan, entonces se dice qué mide cada una y cuándo difieren"
+      - "Dada la reproducción del capítulo 5 (E1), cuando se usa como caso de estudio, entonces se muestra cómo cambia la conclusión según la medida"
   - id: BS-05
     title: Utilidades de casos externos en el framework
     as_a: autor del framework
@@ -152,3 +163,12 @@ tasks:
   - { id: B23, story: BS-08, role: developer, task: complex_code, branch: feat/datos-ejemplo,
       depends_on: [B17], title: "datasets: gemelo sintético de suscripciones (parámetros de kkbox T51) y lector de KKBox local",
       points: 5 }
+  - { id: B24, story: BS-09, role: product, task: experiment_protocol, branch: docs/protocolo-paper3,
+      depends_on: [B17], title: "Protocolo del artículo B (medidas de conservación), fijado antes de ejecutar",
+      points: 2, output: paper3/PROTOCOLO.md }
+  - { id: B25, story: BS-09, role: ai_evaluator, task: som_benchmark, branch: feat/experimentos-paper3,
+      depends_on: [B24], title: "Repetir E3 con semillas nuevas y comparar Dijkstra y Kruskal con stress, Mantel y trustworthiness",
+      points: 5 }
+  - { id: B26, story: BS-09, role: manager, task: docs_comms, branch: docs/paper3,
+      depends_on: [B25], title: "Borrador LaTeX del artículo B para José", points: 3,
+      output: paper3/estado.md }

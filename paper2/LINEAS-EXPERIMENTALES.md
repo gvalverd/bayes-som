@@ -8,6 +8,23 @@
 > están las ejecuciones confirmatorias de B19, con semillas nuevas (ver "Separación de las
 > semillas").
 
+## A qué artículo va cada línea
+
+Decisión del 7-12-2026: dos artículos, porque responden a preguntas distintas.
+
+| Línea | Artículo | Papel |
+|---|---|---|
+| E1, reproducción del capítulo 5 | B, medidas de conservación (BS-09) | Caso de estudio: la conclusión de la tabla 5.3 cambia según cómo se mida |
+| E2, variantes de la segunda capa | A, modelo (BS-07, este protocolo) | Fase de descubrimiento: de dónde salen V2-V6 |
+| E3, sensibilidad de la distancia de imagen | B | Resultado central, que se repite con semillas nuevas (B25) |
+| E4, sensibilidad a los estratos | A | Fase de descubrimiento: el papel de los estratos (D3) |
+| E5, aislamiento según los estratos | A | Fase de descubrimiento: si la mejora viene de las dos capas o de los estratos |
+| E6, ruido en z − x | A | Fase de descubrimiento: de dónde sale D7 y la ventaja de V6b |
+
+En el artículo A, las líneas E2 y E4-E6 se presentan como **fase de descubrimiento** y B19
+como **fase confirmatoria**, con semillas distintas. El artículo B tiene su propio protocolo
+(B24).
+
 ## Condiciones comunes
 
 Salvo que la línea diga otra cosa:
