@@ -1,23 +1,31 @@
-"""Sensibilidad a los estratos y comparación con la imagen bayesiana sin fondo (B19, B21).
+"""Sensibilidad a los estratos, al ruido en z − x y a la medida de conservación.
 
-Con los datos del capítulo 5 (``thesis_ch5.simulate``, mismas semillas) se cambia solo el
-reparto en estratos y se reajustan los modelos de dos capas (los de una capa no dependen de
-los estratos). Diseños:
+Exploratorio: se ejecutó antes de aprobar el protocolo (B17) y no entra en B19.
 
-- ``tesis``: tabla 5.2;
+Con los datos del capítulo 5 (``thesis_ch5.simulate``, mismas semillas) se cambia el reparto
+en estratos de los modelos de dos capas y, opcionalmente, se añade ruido en la dirección
+z − x, en la que el grupo raro se separa y la covarianza de los datos es singular. Diseños
+de estratos:
+
+- ``tesis``: tabla 5.2 (el grupo raro en los estratos 2 y 4, sin su clon);
 - ``aleatorio``: cada punto a uno de los 4 estratos al azar (estratos sin información);
 - ``alineado``: estratos por zona del espacio (componentes {0, 5} | {1, 2} | {3} | {4}) y el
-  outlier con la componente 5, cuya media comparte;
-- ``outlier_junto``: la tabla 5.2 pero con todo el outlier en el estrato 1;
+  grupo raro con la componente 5, su clon;
+- ``outlier_junto``: la tabla 5.2 pero con todo el grupo raro en el segundo estrato
+  (índice 1 en el código), sin su clon;
 - ``uno``: un solo estrato (la segunda capa resume los prototipos de un único mapa).
 
-Imágenes y costes:
+Modelos: SOM clásico (MiniSom) de una y dos capas, ``BayesSOM`` de una capa y
+``TwoLayerBayesSOM`` de dos capas con la media del prototipo (``bayes_two_layer``) y con la
+media blanqueada por la covarianza dentro de los nodos (``bayes_two_layer_whiten``, la V6 b
+del protocolo); las dos comparten la primera capa.
 
-- ``tesis_cruda``: GD de la tesis sin centrar, niveles 1/0,75/0,5/0,25, α = 0,5 (tabla 5.3);
-- ``tesis_gdstar``: GD* con la misma imagen y el mismo δ;
-- ``pertenencia`` con GD* y tres costes: ``delta`` (α = 0,5), ``map`` (Manhattan, β = 0) y
-  ``grid`` (euclídea en el mapa, β = 0). Sin fondo: en el bayesiano la pertenencia de la
-  posterior; en el clásico, la imagen 0/1 del ganador.
+Medidas de conservación (Spearman y stress con escala óptima):
+
+- imagen de la tesis (niveles 1/0,75/0,5/0,25, α = 0,5), sin centrar y con GD*;
+- GD* con la pertenencia sin fondo y costes δ, Manhattan en el mapa y euclídeo en el mapa;
+- grafo: camino más corto (Dijkstra) y árbol de expansión mínima (Kruskal) entre ganadores,
+  y en los modelos con pertenencia blanda, el grafo esperado (centrado).
 
     python benchmarks/strata_sensitivity.py --repetitions 20 --workers 10
 """
@@ -42,6 +50,8 @@ from thesis_ch5 import OUTLIER, Classic, TwoLayer, contamination, simulate  # no
 
 DESIGNS = ["tesis", "aleatorio", "alineado", "outlier_junto", "uno"]
 ALIGNED = np.array([0, 1, 1, 2, 3, 0, 0])      # componente -> estrato
+# varianza del ruido en z − x -> diseños de estratos que se ejecutan con ella
+CONFIGS = {0.0: DESIGNS, 0.002: ["tesis", "aleatorio", "uno"], 0.008: ["tesis", "aleatorio", "uno"]}
 
 
 def strata_design(name: str, comp: np.ndarray, thesis: np.ndarray, rng) -> np.ndarray:
@@ -62,6 +72,8 @@ def evaluate(model, xs, win, proba) -> list[dict]:
     from bayessom.quality import (
         conservation,
         energy_image_distance,
+        expected_distance,
+        graph_distance,
         hard_membership,
         image_distance,
         intensity,
@@ -76,7 +88,12 @@ def evaluate(model, xs, win, proba) -> list[dict]:
         ("pertenencia", "delta"): energy_image_distance(img, delta),
         ("pertenencia", "map"): energy_image_distance(img, node_cost(w, c, "map")),
         ("pertenencia", "grid"): energy_image_distance(img, node_cost(w, c, "grid")),
+        ("grafo", "dijkstra"): graph_distance(w, c, win),
+        ("grafo", "kruskal"): graph_distance(w, c, win, path="mst"),
     }
+    if proba is not None:
+        cases[("grafo_esperado", "dijkstra")] = expected_distance(img, node_cost(w, c, "graph"),
+                                                                  centred=True)
     rows = []
     for (image, cost), d in cases.items():
         res = conservation(xs, d)
@@ -87,40 +104,49 @@ def evaluate(model, xs, win, proba) -> list[dict]:
 
 def one_repetition(args: tuple) -> list[dict]:
     r, a = args
-    from bayessom import BayesSOM
+    from bayessom import BayesSOM, TwoLayerBayesSOM
 
     rng = np.random.default_rng(1000 + r)
-    x, comp, thesis = simulate(rng)
+    x0, comp, thesis = simulate(rng)
     out_idx = np.where(comp == OUTLIER)[0]
-    idx = np.union1d(rng.choice(x.shape[0], a.sample, replace=False), out_idx[:60])
-    xs = x[idx]
-    rng_s = np.random.default_rng(5000 + r)
-
-    def bayes():
-        return BayesSOM(10, 10, topology=a.topology, n_iter=a.bayes_iter, burn_in=a.bayes_iter // 2,
-                        thin=5, warmup_fixed_ell=a.bayes_iter // 5, random_state=r)
+    idx = np.union1d(rng.choice(x0.shape[0], a.sample, replace=False), out_idx[:60])
+    gibbs = {"n_iter": a.bayes_iter, "burn_in": a.bayes_iter // 2, "thin": 5,
+             "warmup_fixed_ell": a.bayes_iter // 5, "topology": a.topology, "random_state": r}
 
     def classic():
         return Classic(topology=a.topology, iters=a.classic_iter, seed=r)
 
     rows = []
+    for noise, designs in CONFIGS.items():
+        x = x0.copy()
+        if noise > 0:
+            x[:, 2] += np.random.default_rng(7000 + r).normal(0.0, np.sqrt(noise), x.shape[0])
+        xs = x[idx]
+        rng_s = np.random.default_rng(5000 + r)     # mismo reparto al azar en cada nivel de ruido
 
-    def add(design, model_name, model, win_all, proba_all):
-        base = {"repetition": r, "design": design, "model": model_name,
-                "contamination": contamination(win_all, comp)}
-        proba = proba_all[idx] if proba_all is not None else None
-        for row in evaluate(model, xs, win_all[idx], proba):
-            rows.append({**base, **row})
+        def add(design, model_name, model, win_all, proba_all, noise=noise, xs=xs):
+            base = {"repetition": r, "zx_noise": noise, "design": design, "model": model_name,
+                    "contamination": contamination(win_all, comp)}
+            proba = proba_all[idx] if proba_all is not None else None
+            for row in evaluate(model, xs, win_all[idx], proba):
+                rows.append({**base, **row})
 
-    for name, make in [("classic", classic), ("bayes", bayes)]:
-        one = make().fit(x)
-        proba = one.predict_proba(x) if hasattr(one, "predict_proba") else None
-        add("-", f"{name}_one_layer", one, one.predict(x), proba)
+        one = classic().fit(x)
+        add("-", "classic_one_layer", one, one.predict(x), None)
+        one = BayesSOM(10, 10, **gibbs).fit(x)
+        add("-", "bayes_one_layer", one, one.predict(x), one.predict_proba(x))
         for design in DESIGNS:
-            strat = strata_design(design, comp, thesis, rng_s)
-            two = TwoLayer(make).fit(x, strat)
-            proba = two.predict_proba(x, strat) if two.soft else None
-            add(design, f"{name}_two_layer", two, two.predict(x, strat), proba)
+            strat = strata_design(design, comp, thesis, rng_s)   # se sortea siempre: mismo rng
+            if design not in designs:
+                continue
+            two = TwoLayer(classic).fit(x, strat)
+            add(design, "classic_two_layer", two, two.predict(x, strat), None)
+            two = TwoLayerBayesSOM(first={"rows": 10, "cols": 10, **gibbs},
+                                   second={"rows": 10, "cols": 10, **gibbs}).fit(x, strat)
+            for name, model in [("bayes_two_layer", two),
+                                ("bayes_two_layer_whiten", two.refit_second(representation="whiten"))]:
+                proba = model.predict_proba(x, strat)
+                add(design, name, model, proba.argmax(1), proba)
     return rows
 
 
