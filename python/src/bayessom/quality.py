@@ -207,7 +207,12 @@ def membership_images(model, x: np.ndarray) -> np.ndarray:
 def node_cost(weights, coords, cost: str = "delta", alpha: float = 0.5,
               diagonals: bool = False) -> np.ndarray:
     """Coste C(k, l) entre nodos: ``delta`` (el δ de la tesis), ``graph`` (camino mínimo
-    en el grafo del mapa, sumando distancias entre pesos) o ``map`` (Manhattan / lado)."""
+    en el grafo del mapa, sumando distancias entre pesos), ``map`` (Manhattan / lado) o
+    ``grid`` (euclídea entre las posiciones de los nodos / lado).
+
+    ``grid`` no usa los pesos (β = 0, sin circularidad con el espacio original) y, por ser
+    euclídea entre puntos distintos, es de tipo negativo estricto: con ella √GD* es una
+    métrica entre imágenes. Manhattan sola no lo es en general."""
     if cost == "delta":
         return delta_matrix(weights, coords, alpha)
     if cost == "graph":
@@ -215,7 +220,11 @@ def node_cost(weights, coords, cost: str = "delta", alpha: float = 0.5,
     if cost == "map":
         g = _grid_index(coords)
         return np.abs(g[:, None, :] - g[None, :, :]).sum(-1) / (int(g.max(0).max()) + 1)
-    raise ValueError("cost debe ser 'delta', 'graph' o 'map'")
+    if cost == "grid":
+        c = np.asarray(coords, float)
+        side = int(_grid_index(coords).max(0).max()) + 1
+        return np.sqrt(((c[:, None, :] - c[None]) ** 2).sum(-1)) / side
+    raise ValueError("cost debe ser 'delta', 'graph', 'map' o 'grid'")
 
 
 def _centre(d: np.ndarray) -> np.ndarray:
@@ -246,7 +255,7 @@ def energy_image_distance(images: np.ndarray, cost: np.ndarray, root: bool = Tru
     entre pesos distintos (β > 0), una métrica entre imágenes.
 
     Sirve con la imagen de la tesis (``intensity``) y con la pertenencia bayesiana.
-    ``root=True`` devuelve √GD*. Ver docs/notas-distancia-imagen.md, sección 8.
+    ``root=True`` devuelve √GD*.
     """
     p = np.asarray(images, float)
     s = p.sum(1, keepdims=True)

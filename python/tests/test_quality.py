@@ -76,3 +76,19 @@ def test_energy_image_distance_is_a_metric_and_beats_raw_gd():
         raw = conservation(x, image_distance(w, c, win)).spearman
         fixed = conservation(x, d).spearman
         assert fixed > raw + 0.3
+
+
+def test_grid_cost_makes_gdstar_a_metric_without_weights():
+    """Coste euclídeo en el mapa (β = 0): GD* > 0 entre imágenes distintas, incluso entre
+    dos imágenes de un solo nodo, y desigualdad triangular, sin mirar los pesos."""
+    from bayessom import grid
+    from bayessom.quality import energy_image_distance, node_cost
+    rng = np.random.default_rng(3)
+    for topology in ("rectangular", "hexagonal"):
+        c = grid.coordinates(6, 6, topology)
+        cost = node_cost(np.zeros((len(c), 2)), c, "grid")
+        p = np.vstack([np.eye(len(c))[:5], rng.dirichlet(np.ones(len(c)), 20)])
+        d = energy_image_distance(p, cost)
+        off = d[~np.eye(len(p), dtype=bool)]
+        assert off.min() > 1e-6
+        assert (d[:, None, :] - d[:, :, None] - d[None, :, :]).max() < 1e-12
