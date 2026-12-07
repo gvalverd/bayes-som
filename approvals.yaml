@@ -6,3 +6,4 @@ items:
   B12: { approved_by: pendiente, date: null }   # cambio en el framework
   B16: { approved_by: pendiente, date: null }   # enviar a CRAN
   B17: { approved_by: pendiente, date: null }   # protocolo del artículo nuevo (Gabriel, José, Beatriz)
+  B21: { approved_by: pendiente, date: null }   # incluir en el paquete parámetros derivados de KKBox (según T37)
