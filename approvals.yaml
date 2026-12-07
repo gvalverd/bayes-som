@@ -5,4 +5,5 @@ items:
   B10: { approved_by: pendiente, date: null }   # publicar en Maven Central
   B12: { approved_by: pendiente, date: null }   # cambio en el framework
   B16: { approved_by: pendiente, date: null }   # enviar a CRAN
-  B17: { approved_by: pendiente, date: null }   # protocolo del artículo nuevo (Gabriel, José, Beatriz)
+  B17: { approved_by: "Gabriel Valverde, José Mira y Beatriz (según Gabriel)", date: 2026-12-07 }   # protocolo del artículo nuevo, versión de e0ceacf
+  B23: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # incluir en el paquete parámetros derivados de KKBox (según T37)
