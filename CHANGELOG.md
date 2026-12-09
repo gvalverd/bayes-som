@@ -1,5 +1,13 @@
 # Cambios
 
+## Sin publicar
+
+- Camino a JOSS (BS-10, B27-B32): `docs/joss.md` con las puertas previas y el calendario
+  (envío no antes del 7 de junio de 2027), `CONTRIBUTING.md` y plantillas de issues.
+- `paper/paper.md`: título más corto, `kohonen` y `ugtm` en el estado del campo, párrafo de
+  construir frente a contribuir, impacto con evidencias concretas y publicaciones
+  relacionadas; DOI de Valverde et al. (2021).
+
 ## 0.2.0 (6 de diciembre de 2026, sin publicar)
 
 - `bayessom.quality`: distancias de imagen y de grafo de la tesis (sección 5.3) para medir

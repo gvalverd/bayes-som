@@ -92,6 +92,17 @@ stories:
     acceptance:
       - "Dadas sync_config, sync_adapter, sync_github y check_reuse copiadas en dos repositorios, cuando se llevan al framework, entonces los dos repositorios las usan desde allí y se borran las copias"
 
+  - id: BS-10
+    title: Paquete listo para enviar a JOSS
+    as_a: autor del paquete
+    i_want: cumplir las puertas previas de JOSS (historia pública de seis meses, impacto demostrado, prácticas abiertas) y tener el artículo al día
+    so_that: el envío no acabe en rechazo de mesa y la revisión sea sobre el software
+    points: 8
+    acceptance:
+      - "Dado docs/joss.md, cuando se revisa cada mes, entonces cada puerta de JOSS tiene estado, evidencia enlazada y fecha prevista"
+      - "Dado el repositorio, cuando un externo quiere contribuir, entonces encuentra CONTRIBUTING.md, plantillas de issues y a quién pedir ayuda"
+      - "Dado el historial, cuando llega la fecha de envío (no antes del 7 de junio de 2027), entonces hay versiones etiquetadas con DOI de Zenodo repartidas en el semestre y la CI en verde"
+      - "Dado paper/paper.md, cuando se envía, entonces tiene entre 750 y 1.750 palabras, las seis secciones obligatorias, la justificación de construir en vez de contribuir y evidencias de uso que no sean promesas"
 tasks:
   - { id: B01, story: BS-00, role: product, task: model_spec, branch: docs/especificacion,
       title: "Especificación del SOM bayesiano y decisiones D1-D4", points: 3, output: spec/MODELO.md,
@@ -152,3 +163,18 @@ tasks:
   - { id: B23, story: BS-08, role: developer, task: complex_code, branch: feat/datos-ejemplo,
       depends_on: [B17], title: "datasets: gemelo sintético de suscripciones (parámetros de kkbox T51) y lector de KKBox local",
       points: 5 }
+  - { id: B27, story: BS-10, role: product, task: publication_narrative, branch: docs/joss,
+      title: "Lista de puertas de JOSS y revisión del artículo (estado del campo, construir frente a contribuir, impacto)",
+      points: 2, output: docs/joss.md }
+  - { id: B28, story: BS-10, role: manager, task: docs_comms, branch: docs/joss,
+      title: "CONTRIBUTING, plantillas de issues y soporte", points: 1, output: CONTRIBUTING.md }
+  - { id: B29, story: BS-10, role: devops, task: commits_ci, branch: chore/releases,
+      depends_on: [B08], title: "v0.2.0 etiquetada, Zenodo activado y una versión al mes hasta el envío", points: 2 }
+  - { id: B30, story: BS-10, role: developer, task: notebook, branch: docs/sitio,
+      depends_on: [B23], title: "Sitio de documentación (API y tutorial con el gemelo sintético) en GitHub Pages", points: 3 }
+  - { id: B31, story: BS-10, role: product, task: publication_narrative, branch: docs/impacto,
+      depends_on: [B19, B23], title: "Evidencias de uso: KKBox, preprint SVI, artículos A y B, reproducción de la tesis",
+      points: 1, output: docs/impacto.md }
+  - { id: B32, story: BS-10, role: manager, task: docs_comms, branch: docs/envio-joss,
+      depends_on: [B09, B27, B28, B29, B30, B31], title: "Comprobación final y envío a JOSS (aprobación de Gabriel)",
+      points: 1 }
