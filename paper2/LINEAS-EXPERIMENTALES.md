@@ -108,17 +108,19 @@ Salvo que la línea diga otra cosa:
 
 - **Pregunta:** con los repartos de E4, ¿cambian el aislamiento, el prototipo más cercano y la contaminación del grupo raro? Si la mejora se mantiene con estratos aleatorios o con uno solo, se debe a las dos capas y no al conocimiento previo.
 - **Modelos:** solo el SOM clásico, con una capa y con dos capas para cada reparto.
-- **Script:** `isolation_strata.py`, **sin commit** (en el PC, 7-12-2026).
+- **Script:** `isolation_strata.py`, commit `e2474b3` (docstring en `31336d4`).
 - **Resultados:** `python/reports/isolation_strata.csv` en el PC (120 filas: 20 repeticiones × 6), generado a las 18:06. **No está en `bayes-som-paper`.**
 
-### E6. Ruido en la dirección z − x y medidas de grafo (en curso)
+### E6. Ruido en la dirección z − x y medidas de grafo
 
 - **Pregunta:** el grupo raro solo se separa en la dirección z − x, donde la covarianza de los datos es singular. ¿Qué pasa si se añade ruido en esa dirección?
-- **Configuraciones:** varianza del ruido 0, 0,002 y 0,008. Con ruido solo se ejecutan los repartos `tesis`, `aleatorio` y `uno`.
-- **Modelos:** se añade el bayesiano de dos capas con media blanqueada (V6b).
-- **Medidas:** se añaden la distancia de grafo con Dijkstra y con el árbol de Kruskal, y el grafo esperado centrado.
-- **Script:** cambios **sin commit** en `strata_sensitivity.py`, en el PC. Cubre el diseño D7 y la variante V6b con las semillas antiguas; D7 se repite en B19 con las nuevas.
-- **Resultados:** todavía no hay. El `strata_sensitivity.csv` del PC (17:28) es de la versión E4.
+- **Configuraciones:** varianza del ruido 0; 0,002 y 0,008. Sin ruido se ejecutan los cinco repartos de E4; con ruido, solo `tesis`, `aleatorio` y `uno`.
+- **Modelos:** los de E4, y además el bayesiano de dos capas con media blanqueada (V6b). Aquí el bayesiano de dos capas es `TwoLayerBayesSOM`; en E4 era el envoltorio `TwoLayer`, por eso los números de E4 y E6 no coinciden exactamente.
+- **Medidas:** las de E4, más la distancia de grafo con Dijkstra y con el árbol de Kruskal y el grafo esperado centrado.
+- **Repeticiones y semillas:** 20 repeticiones. Datos `1000 + r`, repartos `5000 + r` y ruido `7000 + r`, con r = 0…19.
+- **Script y versión:** `strata_sensitivity.py`, commit `e2474b3`. El docstring cambia en `31336d4` con el mismo código.
+- **Resultados:** `python/reports/strata_sensitivity_v2.csv` (5.960 filas) en `bayes-som-paper`, commit `aff79a8`. La lectura está en `docs/reproduccion-tesis-cap5.md` del mismo repositorio.
+- **Relación con el protocolo:** cubre el diseño D7 y la variante V6b con las semillas antiguas; D7 se repite en B19 con las nuevas.
 
 ## Separación de las semillas
 
@@ -129,5 +131,5 @@ datos, 3000 + r para los repartos aleatorios de estratos y 10000 a 10004 para el
 
 ## Qué falta para cerrar este registro
 
-- Guardar en Git `isolation_strata.py` (E5) y los cambios de E6, y copiar sus resultados a `bayes-som-paper`.
-- Escribir la lectura de E4 y E5 en `bayes-som-paper/docs/`, como ya está la de E1 a E3.
+- E5: indicar dónde quedan sus resultados en `bayes-som-paper` (falta la ruta y el commit).
+- E5: escribir su lectura en `bayes-som-paper/docs/`, como ya están las de E1 a E4 y E6.
