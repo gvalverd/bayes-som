@@ -1,6 +1,6 @@
 """Sensibilidad a los estratos, al ruido en z − x y a la medida de conservación.
 
-Línea experimental E6 (``paper2/LINEAS-EXPERIMENTALES.md``). No contrasta las
+Línea experimental E6 (``paper2/LINEAS-EXPERIMENTALES.md`` del repo privado bayes-som-paper). No contrasta las
 hipótesis del protocolo: las ejecuciones confirmatorias (B19) usan semillas nuevas.
 
 Con los datos del capítulo 5 (``thesis_ch5.simulate``, mismas semillas) se cambia el reparto

@@ -1,6 +1,6 @@
 """¿La mejora del aislamiento del outlier con dos capas viene de los estratos?
 
-Línea experimental E5 (``paper2/LINEAS-EXPERIMENTALES.md``). No contrasta las
+Línea experimental E5 (``paper2/LINEAS-EXPERIMENTALES.md`` del repo privado bayes-som-paper). No contrasta las
 hipótesis del protocolo: las ejecuciones confirmatorias (B19) usan semillas nuevas.
 
 SOM clásico (MiniSom), datos del capítulo 5 (``thesis_ch5.simulate``, mismas semillas).

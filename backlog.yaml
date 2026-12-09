@@ -140,7 +140,7 @@ tasks:
       depends_on: [B15, B07], title: "Envío a CRAN", points: 1 }
   - { id: B17, story: BS-07, role: product, task: experiment_protocol, branch: docs/protocolo-paper2,
       title: "Protocolo experimental del artículo nuevo, fijado antes de ejecutar", points: 3,
-      output: paper2/PROTOCOLO.md }
+      output: "bayes-som-paper (privado): paper2/PROTOCOLO.md" }
   - { id: B18, story: BS-07, role: developer, task: complex_code, branch: feat/dos-capas-v2,
       depends_on: [B17, B02], title: "Variantes de la segunda capa: mapa mayor, pesos, ruido bajo, etiqueta jerárquica, prototipo como media y desviación (V5)",
       points: 5 }
@@ -148,7 +148,7 @@ tasks:
       depends_on: [B18], title: "Simulaciones con 30 repeticiones, sensibilidad y datos reales", points: 8 }
   - { id: B20, story: BS-07, role: manager, task: docs_comms, branch: docs/paper2,
       depends_on: [B19], title: "Borrador LaTeX del artículo nuevo para José y Beatriz", points: 3,
-      output: paper2/estado.md }
+      output: "bayes-som-paper (privado): paper2/estado.md" }
   - { id: B21, story: BS-07, role: ai_evaluator, task: som_benchmark, branch: feat/sensibilidad-imagen,
       depends_on: [B18], title: "Sensibilidad de la distancia de imagen a los niveles 1/0,75/0,5/0,25, a α/β y a la normalización 2/(K(K−1)) (comentario del tribunal, p. 104)",
       points: 3 }

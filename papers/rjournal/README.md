@@ -4,7 +4,7 @@
   [rjtools](https://github.com/rjournal/rjtools), sin las variables de pandoc). Es el
   fichero que se compila.
 - `valverde-mira.tex`: el artículo. `valverde-mira.bib`: bibliografía (mismas claves que
-  `paper/paper.bib` y que los otros artículos de `papers/`).
+  `paper/paper.bib`).
 - `RJournal.sty` (v0.17, 2025/10/05) y `Rlogo-5.png`: copias sin cambios de rjtools. La
   revista pide no modificar el `.sty`.
 
