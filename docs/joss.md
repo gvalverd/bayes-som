@@ -34,7 +34,7 @@ ráfagas).
 | Repositorio navegable, issues abiertas sin aprobación | Sí, mientras siga público |
 | Empaquetado según la comunidad | Pendiente: PyPI (B09, con aprobación de Gabriel); Maven y CRAN no son necesarios para JOSS |
 | Pruebas automáticas | Sí (pytest, ScalaTest y paridad) |
-| Documentación completa | README extenso en inglés, docstrings numpydoc de toda la API y sitio MkDocs con referencia de la API (B33). Falta el tutorial con el gemelo sintético (B30, tras B23) y activar GitHub Pages |
+| Documentación completa | README extenso en inglés, docstrings numpydoc de toda la API y sitio MkDocs con referencia de la API (B33). Tutorial con el gemelo sintético hecho (B23, B30). Falta activar GitHub Pages |
 | Los autores son contribuidores principales | Sí. Se declara el uso de IA (ver abajo) |
 | No centrado en resultados de investigación nuevos | El artículo JOSS describe el software; los resultados van a los artículos A y B |
 

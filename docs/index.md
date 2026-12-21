@@ -34,6 +34,7 @@ som.node_correlation()      # prior for segment-level models
 
 - [Installation](installation.md)
 - [Quick start](guide/quickstart.md): fitting, uncertainty, unseen profiles, node correlation
+- [Tutorial](guide/tutorial.md): a full analysis of a synthetic subscription panel
 - [Two-layer maps](guide/two-layer.md) for data in strata of very different size
 - [Map quality](guide/quality.md): how well a map preserves distances, for any SOM
 - [Scala and Spark](guide/spark.md) for large data

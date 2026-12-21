@@ -30,6 +30,7 @@ nav:
   - Installation: installation.md
   - User guide:
       - Quick start: guide/quickstart.md
+      - "Tutorial: subscriptions": guide/tutorial.md
       - Two-layer maps: guide/two-layer.md
       - Map quality: guide/quality.md
       - Scala and Spark: guide/spark.md
@@ -40,6 +41,7 @@ nav:
       - quality: api/quality.md
       - grid: api/grid.md
       - stats: api/stats.md
+      - datasets: api/datasets.md
   - Citing: citing.md
 
 markdown_extensions:
