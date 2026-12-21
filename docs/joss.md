@@ -22,7 +22,7 @@ ráfagas).
 |---|---|---|---|---|
 | Historia pública | > 6 meses público, desarrollo activo durante ese tiempo | Público desde el 6/12/2026 | Esperar a junio de 2027 con actividad mensual | B29 |
 | Impacto | Uso en investigación demostrado, no promesas: publicaciones, preprints, adopción | Solo uso de los autores, sin nada publicado | Preprint SVI, artículos A (dos capas) y B (conservación) en arXiv citando el paquete; resultados de KKBox publicados; idealmente un usuario externo | B31 |
-| Prácticas abiertas (un autor de código) | Varios indicios: historial con sentido, versiones o CHANGELOG, pruebas y CI, documentación, CONTRIBUTING, soporte o gobierno | CHANGELOG, pruebas, CI y README sí; sin CONTRIBUTING, sin versiones etiquetadas, sin sitio de documentación | CONTRIBUTING y plantillas (este PR), versiones mensuales con DOI, sitio de documentación | B28, B29, B30 |
+| Prácticas abiertas (un autor de código) | Varios indicios: historial con sentido, versiones o CHANGELOG, pruebas y CI, documentación, CONTRIBUTING, soporte o gobierno | CHANGELOG, pruebas, CI, README, CONTRIBUTING y sitio de documentación sí; sin versiones etiquetadas | CONTRIBUTING y plantillas (este PR), versiones mensuales con DOI, sitio de documentación | B28, B29, B30 |
 | Desarrollo iterativo | Refinamiento continuo, no una ráfaga | Una ráfaga del 6 al 9 de diciembre | Lo mismo que la historia pública | B29 |
 | Señal positiva (no obligatoria) | Issues, PR o discusiones de personas que no son autores | Ninguna | Pedir a alumnos o colegas que lo prueben y abran issues reales | B31 |
 
@@ -34,7 +34,7 @@ ráfagas).
 | Repositorio navegable, issues abiertas sin aprobación | Sí, mientras siga público |
 | Empaquetado según la comunidad | Pendiente: PyPI (B09, con aprobación de Gabriel); Maven y CRAN no son necesarios para JOSS |
 | Pruebas automáticas | Sí (pytest, ScalaTest y paridad) |
-| Documentación completa | Parcial: README y especificación. Falta sitio con API y tutorial (B30) |
+| Documentación completa | README extenso en inglés, docstrings numpydoc de toda la API y sitio MkDocs con referencia de la API (B33). Falta el tutorial con el gemelo sintético (B30, tras B23) y activar GitHub Pages |
 | Los autores son contribuidores principales | Sí. Se declara el uso de IA (ver abajo) |
 | No centrado en resultados de investigación nuevos | El artículo JOSS describe el software; los resultados van a los artículos A y B |
 

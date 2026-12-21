@@ -184,3 +184,6 @@ tasks:
   - { id: B32, story: BS-10, role: manager, task: docs_comms, branch: docs/envio-joss,
       depends_on: [B09, B27, B28, B29, B30, B31], title: "Comprobación final y envío a JOSS (aprobación de Gabriel)",
       points: 1 }
+  - { id: B33, story: BS-10, role: manager, task: docs_comms, branch: docs/readme-api,
+      title: "README extenso en inglés, docstrings numpydoc de toda la API, sitio mkdocs y ejemplos comprobados en la CI",
+      points: 3, output: mkdocs.yml }

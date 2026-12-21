@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- Documentación (B33): `README.md` en inglés y extenso (el anterior pasa a `README.es.md`),
+  copiado en `python/README.md` para PyPI; docstrings en formato numpydoc, en inglés, para
+  toda la API pública (`help()` y la referencia de la web); sitio con MkDocs Material y
+  mkdocstrings (`mkdocs.yml`, `docs/`), publicado en GitHub Pages por `docs.yml`. La CI
+  prueba los ejemplos de los docstrings y del README y construye el sitio con `--strict`;
+  Python 3.10 y 3.13. Extra `docs` y URLs de documentación en `pyproject.toml`.
 - Licencia dual MIT o GPL-3.0 o posterior; autores Gabriel Antonio Valverde Castilla y
   José Manuel Mira McWilliams, con ORCID.
 - `bayessom.quality`: imagen de pertenencia (variantes a y b, grafo esperado, Wasserstein con

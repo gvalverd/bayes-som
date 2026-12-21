@@ -1,23 +1,25 @@
-"""SOM bayesiano de dos capas por estratos (spec/MODELO.md, sección 5).
+"""Two-layer Bayesian SOM by strata (``spec/MODELO.md``, section 5).
 
-La primera capa ajusta un mapa por estrato; la segunda, un mapa sobre los prototipos de
-todos los estratos. Variantes de la segunda capa (tarea B18):
+The first layer fits one map per stratum; the second, one map on the prototypes of all
+strata. Because each stratum enters the second map with the same total weight, a small
+but relevant stratum keeps its own nodes instead of being absorbed by a large neighbour.
 
-- V1, mapa final mayor: ``second={"rows": 15, "cols": 15}``.
-- V2, pesos: ``weighting="stratum"`` (cada estrato pesa lo mismo, por defecto),
-  ``"uniform"`` (cada prototipo pesa 1) o ``"rare"`` (dentro de cada estrato, más peso a
-  los nodos con pocos puntos, proporcional a 1/√n_l).
-- V3, ruido bajo: ``second_noise=0.01`` fija un prior informativo de τ² centrado en ese
-  valor (unidades estandarizadas), para que el mapa final no absorba como ruido las
-  diferencias pequeñas entre prototipos.
-- V4, etiqueta jerárquica: ``predict_hierarchical`` devuelve (estrato, nodo 1, nodo 2).
-- V5, media y desviación: el prototipo entra como distribución, no como punto.
-  ``representation="draws"`` pasa muestras de la posterior de cada prototipo (media y
-  desviación posteriores); ``"whiten"`` mide en la métrica de Mahalanobis de la dispersión
-  de los puntos alrededor de su prototipo (covarianza conjunta de los residuos), y
-  ``"mean_sd"`` añade al prototipo la desviación típica de sus puntos por dimensión.
+Options of the second layer:
 
-``refit_second`` reutiliza la primera capa y ajusta solo la segunda con otras opciones.
+- larger final map: ``second={"rows": 15, "cols": 15}``;
+- weighting of the prototypes: ``weighting="stratum"`` (each stratum weighs the same, the
+  default), ``"uniform"`` (each prototype weighs 1) or ``"rare"`` (within a stratum, more
+  weight to nodes with few points, proportional to ``1/sqrt(n_l)``);
+- low noise: ``second_noise=0.01`` sets an informative prior on ``τ²`` centred on that value
+  (standardised units), so that the final map does not treat small differences between
+  prototypes as noise;
+- hierarchical label: `TwoLayerBayesSOM.predict_hierarchical` returns
+  (stratum, first-layer node, final node);
+- prototypes as distributions: ``representation="draws"`` passes posterior draws of each
+  prototype, ``"whiten"`` measures in the Mahalanobis metric of the within-node scatter,
+  and ``"mean_sd"`` appends the per-dimension standard deviation of each node's points.
+
+`TwoLayerBayesSOM.refit_second` reuses the first layer and refits only the second.
 """
 
 from __future__ import annotations
@@ -34,11 +36,78 @@ REPRESENTATIONS = ("mean", "draws", "whiten", "mean_sd")
 
 
 class TwoLayerBayesSOM:
-    """Un mapa por estrato y un segundo mapa sobre sus prototipos.
+    """One Bayesian SOM per stratum and a second Bayesian SOM on their prototypes.
 
-    Con ``weighting="stratum"`` cada estrato entra en el segundo mapa con el mismo peso
-    total, así que un estrato pequeño no se diluye en sus vecinos grandes (resultado de la
-    tesis UCM, 2023).
+    Parameters
+    ----------
+    first : dict, optional
+        Keyword arguments of `BayesSOM` for each first-layer map. Defaults to a
+        4 x 4 map.
+    second : dict, optional
+        Keyword arguments of `BayesSOM` for the final map. Defaults to an 8 x 8 map.
+    weighting : {"stratum", "uniform", "rare"}, default="stratum"
+        Weight of each prototype in the final map; see the module documentation.
+    representation : {"mean", "draws", "whiten", "mean_sd"}, default="mean"
+        How each first-layer prototype is passed to the final map.
+    second_noise : float, optional
+        If given, prior mean of the noise variance ``τ²`` of the final map, in standardised
+        units.
+    n_draws : int, default=10
+        Posterior draws per prototype with ``representation="draws"``.
+    whiten_ridge : float, default=0.01
+        Ridge, relative to the largest eigenvalue, added to the within-node covariance
+        with ``representation="whiten"``.
+    noise_strength : float, default=50.0
+        Strength (shape minus one) of the prior set by ``second_noise``.
+
+    Attributes
+    ----------
+    first_ : dict
+        Fitted first-layer `BayesSOM` of each stratum.
+    second_ : BayesSOM
+        Fitted final map.
+    strata_ : ndarray
+        Sorted labels of the strata seen in ``fit``.
+    prototypes_ : ndarray of shape (sum K_h, p)
+        First-layer prototypes of all strata, standardised scale.
+    prototype_stratum_ : ndarray
+        Stratum of each row of ``prototypes_``.
+    weights_mean_ : ndarray of shape (K2, p)
+        Prototypes of the final map, original scale.
+    coords_ : ndarray of shape (K2, 2)
+        Node coordinates of the final map.
+
+    See Also
+    --------
+    BayesSOM : the one-layer model used in both layers.
+
+    Notes
+    -----
+    Membership to the final map combines both layers:
+    ``P(node2 = k | x) = Σ_l P(node1 = l | x) P(node2 = k | prototype l)``.
+
+    References
+    ----------
+    G. Valverde, J. M. Mira McWilliams and B. González-Pérez, "One-Layer vs. Two-Layer
+    SOM in the Context of Outlier Identification: A Simulation Study", *Applied
+    Sciences* 11(14), 6241 (2021). https://doi.org/10.3390/app11146241
+
+    Examples
+    --------
+    A small stratum (20 points) next to a large one (400 points):
+
+    >>> import numpy as np
+    >>> from bayessom import TwoLayerBayesSOM
+    >>> rng = np.random.default_rng(0)
+    >>> x = np.vstack([rng.normal(0.0, 1.0, (400, 2)), rng.normal(1.5, 0.2, (20, 2))])
+    >>> strata = np.array([0] * 400 + [1] * 20)
+    >>> fast = {"n_iter": 60, "burn_in": 30, "warmup_fixed_ell": 10}
+    >>> model = TwoLayerBayesSOM(first={"rows": 3, "cols": 3, **fast},
+    ...                          second={"rows": 5, "cols": 5, **fast}).fit(x, strata)
+    >>> model.predict(x, strata).shape
+    (420,)
+    >>> model.predict_hierarchical(x[:2], strata[:2]).dtype.names
+    ('stratum', 'node1', 'node2')
     """
 
     def __init__(self, first: dict | None = None, second: dict | None = None,
@@ -63,6 +132,20 @@ class TwoLayerBayesSOM:
 
     # ------------------------------------------------------------------ primera capa
     def fit(self, x: np.ndarray, strata: np.ndarray) -> TwoLayerBayesSOM:
+        """Fit one map per stratum, then the final map on their prototypes.
+
+        Parameters
+        ----------
+        x : array-like of shape (n, p)
+            Data. Variables are standardised once, over all strata.
+        strata : array-like of shape (n,)
+            Stratum label of each point. Each stratum needs enough points for its map.
+
+        Returns
+        -------
+        TwoLayerBayesSOM
+            The fitted model (``self``).
+        """
         x = np.asarray(x, float)
         strata = np.asarray(strata)
         self.mean_ = x.mean(0)
@@ -94,7 +177,29 @@ class TwoLayerBayesSOM:
         return self._fit_second()
 
     def refit_second(self, **options) -> TwoLayerBayesSOM:
-        """Copia con la misma primera capa y la segunda ajustada con otras opciones."""
+        """Copy of the model with the same first layer and a refitted second layer.
+
+        Parameters
+        ----------
+        **options
+            Any of ``second`` (merged with the current settings), ``weighting``,
+            ``representation``, ``second_noise``, ``n_draws``, ``whiten_ridge`` and
+            ``noise_strength``.
+
+        Returns
+        -------
+        TwoLayerBayesSOM
+            A new fitted model; ``self`` is not modified.
+
+        Raises
+        ------
+        TypeError
+            For an unknown option.
+
+        Examples
+        --------
+        >>> bigger = model.refit_second(second={"rows": 6, "cols": 6})  # doctest: +SKIP
+        """
         new = copy.copy(self)
         for key, val in options.items():
             if key == "second":
@@ -192,14 +297,40 @@ class TwoLayerBayesSOM:
 
     @property
     def coords_(self) -> np.ndarray:
+        """Node coordinates of the final map, shape (K2, 2)."""
         return self.second_.coords_
 
     def node_correlation(self) -> np.ndarray:
+        """Estimated correlation between the nodes of the final map.
+
+        See `BayesSOM.node_correlation`.
+
+        Returns
+        -------
+        ndarray of shape (K2, K2)
+        """
         return self.second_.node_correlation()
 
     # ------------------------------------------------------------------ inferencia
     def first_layer_proba(self, x: np.ndarray, strata: np.ndarray) -> dict:
-        """{estrato: (máscara, P(nodo1 | x))} para los puntos de cada estrato."""
+        """First-layer membership of the points of each stratum.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+        strata : array-like of shape (m,)
+
+        Returns
+        -------
+        dict
+            ``{stratum: (mask, P(node1 | x))}`` for each stratum present in ``strata``;
+            ``mask`` selects its points and the matrix has one row per selected point.
+
+        Raises
+        ------
+        ValueError
+            If ``strata`` contains a label not seen in ``fit``.
+        """
         xs = (np.asarray(x, float) - self.mean_) / self.std_
         strata = np.asarray(strata)
         unknown = ~np.isin(strata, self.strata_)
@@ -209,24 +340,69 @@ class TwoLayerBayesSOM:
                 for h in self.strata_ if (strata == h).any()}
 
     def predict_proba(self, x: np.ndarray, strata: np.ndarray) -> np.ndarray:
-        """P(nodo2 = k | x) = Σ_l P(nodo1 = l | x) P(nodo2 = k | prototipo l)."""
+        """Soft membership to the nodes of the final map.
+
+        ``P(node2 = k | x) = Σ_l P(node1 = l | x) P(node2 = k | prototype l)``.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+        strata : array-like of shape (m,)
+
+        Returns
+        -------
+        ndarray of shape (m, K2)
+            Rows sum to 1.
+        """
         out = np.zeros((np.asarray(x).shape[0], self.second_.rows * self.second_.cols))
         for h, (mask, p1) in self.first_layer_proba(x, strata).items():
             out[mask] = p1 @ self.proto_proba_[h]
         return out
 
     def predict(self, x: np.ndarray, strata: np.ndarray) -> np.ndarray:
+        """Most probable node of the final map for each point.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+        strata : array-like of shape (m,)
+
+        Returns
+        -------
+        ndarray of int, shape (m,)
+        """
         return self.predict_proba(x, strata).argmax(1)
 
     def first_layer_nodes(self, x: np.ndarray, strata: np.ndarray) -> np.ndarray:
-        """Nodo más probable de la primera capa (dentro del mapa de su estrato)."""
+        """Most probable first-layer node of each point, within its stratum's map.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+        strata : array-like of shape (m,)
+
+        Returns
+        -------
+        ndarray of int, shape (m,)
+        """
         out = np.empty(np.asarray(x).shape[0], int)
         for mask, p1 in self.first_layer_proba(x, strata).values():
             out[mask] = p1.argmax(1)
         return out
 
     def predict_hierarchical(self, x: np.ndarray, strata: np.ndarray) -> np.recarray:
-        """Etiqueta (estrato, nodo de la primera capa, nodo del mapa final), V4."""
+        """Hierarchical label of each point: stratum, first-layer node and final node.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+        strata : array-like of shape (m,)
+
+        Returns
+        -------
+        numpy.recarray of shape (m,)
+            Fields ``stratum``, ``node1`` and ``node2``.
+        """
         strata = np.asarray(strata)
         return np.rec.fromarrays([strata, self.first_layer_nodes(x, strata), self.predict(x, strata)],
                                  names="stratum,node1,node2")

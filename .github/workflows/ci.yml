@@ -3,14 +3,29 @@ on: [push, pull_request]
 jobs:
   python:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python-version }}" }
+      - run: pip install -e "python[dev,benchmarks]"
+      - run: ruff check python scripts
+      - run: pytest python/tests -q
+      - name: Docstring examples
+        run: pytest --doctest-modules python/src/bayessom -q
+      - name: README examples (and python/README.md is a copy)
+        run: python scripts/check_readme.py
+      - run: python fixtures/make_fixtures.py
+  docs:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -e "python[dev]"
-      - run: ruff check python
-      - run: pytest python/tests -q
-      - run: python fixtures/make_fixtures.py
+      - run: pip install -e "python[docs]"
+      - run: mkdocs build --strict
   scala:
     runs-on: ubuntu-latest
     steps:
