@@ -41,14 +41,14 @@ def coordinates(rows: int, cols: int, topology: str = "rectangular") -> np.ndarr
            [1., 1.]])
     """
     if rows < 1 or cols < 1:
-        raise ValueError("rows y cols deben ser >= 1")
+        raise ValueError("rows and cols must be >= 1")
     r, c = np.meshgrid(np.arange(rows), np.arange(cols), indexing="ij")
     r, c = r.ravel().astype(float), c.ravel().astype(float)
     if topology == "rectangular":
         return np.column_stack([r, c])
     if topology == "hexagonal":
         return np.column_stack([r * np.sqrt(3) / 2, c + 0.5 * (r % 2)])
-    raise ValueError("topology debe ser 'rectangular' o 'hexagonal'")
+    raise ValueError("topology must be 'rectangular' or 'hexagonal'")
 
 
 def distances(coords: np.ndarray) -> np.ndarray:
@@ -93,7 +93,7 @@ def correlation(dist: np.ndarray, ell: float) -> np.ndarray:
         If ``ell`` is not positive.
     """
     if ell <= 0:
-        raise ValueError("ell debe ser > 0")
+        raise ValueError("ell must be > 0")
     return np.exp(-dist / ell) + JITTER * np.eye(dist.shape[0])
 
 

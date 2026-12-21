@@ -112,7 +112,7 @@ object Quality {
     * GR: distancia euclídea entre pesos dividida por la máxima).
     */
   def deltaMatrix(weights: Mat, coords: Mat, alpha: Double = 0.5): Mat = {
-    require(alpha >= 0 && alpha <= 1, "alpha debe estar en [0, 1]")
+    require(alpha >= 0 && alpha <= 1, "alpha must be in [0, 1]")
     val dMap = mapCost(coords)
     val dW = pairwise(weights)
     val mx = dW.map(_.max).max
@@ -200,7 +200,7 @@ object Quality {
     val g = path match {
       case "shortest" => g0
       case "mst"      => minimumSpanningTree(g0)
-      case _          => throw new IllegalArgumentException("path debe ser 'shortest' o 'mst'")
+      case _          => throw new IllegalArgumentException("path must be 'shortest' or 'mst'")
     }
     val sp = shortestPaths(g)
     winners.map(a => winners.map(b => sp(a)(b)))
@@ -233,7 +233,7 @@ object Quality {
     */
   def validateImages(p: Mat): Mat = {
     val ok = p.forall(r => r.forall(_ >= -1e-12) && math.abs(r.sum - 1.0) <= 1e-6 + 1e-5)
-    if (!ok) throw new IllegalArgumentException("cada imagen debe ser una distribución de probabilidad sobre los nodos")
+    if (!ok) throw new IllegalArgumentException("each image must be a probability distribution over the nodes")
     p.map(_.map(v => math.max(v, 0.0)))
   }
 
@@ -248,7 +248,7 @@ object Quality {
     case "delta" => deltaMatrix(weights, coords, alpha)
     case "graph" => shortestPaths(nodeGraph(weights, coords, diagonals))
     case "map"   => mapCost(coords)
-    case _       => throw new IllegalArgumentException("cost debe ser 'delta', 'graph' o 'map'")
+    case _       => throw new IllegalArgumentException("cost must be 'delta', 'graph' or 'map'")
   }
 
   /** Variante (a) con la pertenencia como intensidad: P C Pᵀ, (n, n). */

@@ -40,7 +40,7 @@ final case class TwoLayerBayesSOMModel(mean: Array[Double], std: Array[Double],
 
   /** P(nodo2 = k | x) = Σ_l P(nodo1 = l | x) P(nodo2 = k | prototipo l). */
   def predictProba(x: Array[Double], stratum: String): Array[Double] = {
-    val m1 = first.getOrElse(stratum, throw new IllegalArgumentException(s"estrato sin mapa: $stratum"))
+    val m1 = first.getOrElse(stratum, throw new IllegalArgumentException(s"stratum not seen in fit: $stratum"))
     val xs = x.indices.map(j => (x(j) - mean(j)) / std(j)).toArray
     val p1 = m1.predictProba(xs)
     val p2 = m1.weightsMean.map(second.predictProba)

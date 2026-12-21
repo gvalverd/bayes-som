@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- `bayessom.datasets` (B23): `make_subscription_panel` genera un panel sintético de
+  suscripciones con la estructura de KKBox (estratos por tipo de plan, un 2 % de inactivos
+  que pagan, perfiles nuevos opcionales) y efectos plantados conocidos, solo con NumPy;
+  `load_kkbox` construye el mismo panel con los ficheros de KKBox que tenga el usuario
+  (pandas, extra `datasets`), sin incluir ni descargar datos. Los parámetros por defecto
+  son ilustrativos, no estimados de KKBox.
+- Tutorial de la web (B30): análisis completo del panel sintético (segmentos, grupo de
+  riesgo, perfiles nuevos, baja por segmento con la correlación entre nodos como prior);
+  la CI ejecuta su código.
+- Mensajes de error en inglés en Python y en Scala.
 - Documentación (B33): `README.md` en inglés y extenso (el anterior pasa a `README.es.md`),
   copiado en `python/README.md` para PyPI; docstrings en formato numpydoc, en inglés, para
   toda la API pública (`help()` y la referencia de la web); sitio con MkDocs Material y

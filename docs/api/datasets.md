@@ -1,0 +1,3 @@
+# bayessom.datasets
+
+::: bayessom.datasets

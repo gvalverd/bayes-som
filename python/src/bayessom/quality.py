@@ -126,7 +126,7 @@ def delta_matrix(weights: np.ndarray, coords: np.ndarray, alpha: float = 0.5) ->
         If ``alpha`` is outside [0, 1].
     """
     if not 0 <= alpha <= 1:
-        raise ValueError("alpha debe estar en [0, 1]")
+        raise ValueError("alpha must be in [0, 1]")
     g = _grid_index(coords)
     side = int(g.max(0).max()) + 1
     d_map = np.abs(g[:, None, :] - g[None, :, :]).sum(-1) / side
@@ -222,7 +222,7 @@ def graph_distance(weights, coords, winners, diagonals: bool = False, path: str 
     if path == "mst":
         g = minimum_spanning_tree(g)
     elif path != "shortest":
-        raise ValueError("path debe ser 'shortest' o 'mst'")
+        raise ValueError("path must be 'shortest' or 'mst'")
     sp = shortest_path(g, directed=False)
     return sp[np.ix_(winners, winners)]
 
@@ -403,7 +403,7 @@ def membership_images(model, x: np.ndarray) -> np.ndarray:
     else:
         p = hard_membership(model.predict(x), np.asarray(model.weights_mean_).shape[0])
     if np.any(p < -1e-12) or not np.allclose(p.sum(1), 1.0, atol=1e-6):
-        raise ValueError("cada imagen debe ser una distribución de probabilidad sobre los nodos")
+        raise ValueError("each image must be a probability distribution over the nodes")
     return np.clip(p, 0.0, None)
 
 
@@ -446,7 +446,7 @@ def node_cost(weights, coords, cost: str = "delta", alpha: float = 0.5,
         c = np.asarray(coords, float)
         side = int(_grid_index(coords).max(0).max()) + 1
         return np.sqrt(((c[:, None, :] - c[None]) ** 2).sum(-1)) / side
-    raise ValueError("cost debe ser 'delta', 'graph', 'map' o 'grid'")
+    raise ValueError("cost must be 'delta', 'graph', 'map' or 'grid'")
 
 
 def _centre(d: np.ndarray) -> np.ndarray:
@@ -508,7 +508,7 @@ def energy_image_distance(images: np.ndarray, cost: np.ndarray, root: bool = Tru
     p = np.asarray(images, float)
     s = p.sum(1, keepdims=True)
     if np.any(s <= 0):
-        raise ValueError("cada imagen debe tener masa positiva")
+        raise ValueError("each image must have positive mass")
     p = p / s
     d = np.clip(_centre(p @ np.asarray(cost, float) @ p.T), 0.0, None)   # redondeo
     np.fill_diagonal(d, 0.0)

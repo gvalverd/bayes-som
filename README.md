@@ -49,6 +49,7 @@ map preserves the metric structure of the data, for Bayesian and classical maps 
 - [Large data: Scala and Apache Spark](#large-data-scala-and-apache-spark)
 - [How it works](#how-it-works)
 - [API overview](#api-overview)
+- [Example data and tutorial](#example-data-and-tutorial)
 - [Getting help](#getting-help)
 - [Citing](#citing)
 - [Contributing, licence and authors](#contributing-licence-and-authors)
@@ -273,9 +274,20 @@ its reason, is in [`spec/MODELO.md`](https://github.com/gvalverd/bayes-som/blob/
 | `bayessom.quality` | Image, graph, Wasserstein and IMED distances; `conservation`, `thesis_report`, `bayesian_report` |
 | `bayessom.grid` | Node coordinates, distances and correlation of the weight field |
 | `bayessom.stats` | Memberships and sufficient statistics (the data step of the sampler) |
+| `bayessom.datasets` | Synthetic subscription panel with planted effects; reader for your own KKBox files |
 
 The [API reference](https://gvalverd.github.io/bayes-som/api/) is generated from the
 docstrings.
+
+## Example data and tutorial
+
+`bayessom.datasets.make_subscription_panel()` generates customers of a music-streaming
+subscription with the structure of the KKBox churn data: plans in strata of very different
+size, a small group of paying inactives, and planted effects whose true values come with
+the data. The [tutorial](https://gvalverd.github.io/bayes-som/guide/tutorial/) uses it for
+a full analysis: segments, the group at risk, unseen profiles and churn per segment
+borrowing from similar segments. `load_kkbox(folder)` builds the same panel from your own
+copy of the KKBox files; the package never includes or downloads them.
 
 ## Getting help
 

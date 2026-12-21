@@ -25,7 +25,7 @@ class BayesSOM(val rows: Int = 10, val cols: Int = 10, val topology: String = "r
                val ellGrid: Option[Array[Double]] = None, val warmupFixedEll: Int = 30,
                val priors: Priors = Priors(), val standardize: Boolean = true,
                val unknownQuantile: Double = 0.01, val seed: Long = 0L) extends Serializable {
-  require(burnIn < nIter, "burnIn debe ser menor que nIter")
+  require(burnIn < nIter, "burnIn must be smaller than nIter")
 
   /** Ajuste distribuido: columna de vectores (Array[Double] o ml.linalg.Vector) y peso opcional. */
   def fit(df: DataFrame, featuresCol: String, weightCol: Option[String] = None): BayesSOMModel = {

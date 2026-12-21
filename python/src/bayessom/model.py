@@ -174,7 +174,7 @@ class BayesSOM:
                  unknown_quantile: float = 0.01, random_state: int | None = 0,
                  chunk: int = 50_000):
         if burn_in >= n_iter:
-            raise ValueError("burn_in debe ser menor que n_iter")
+            raise ValueError("burn_in must be smaller than n_iter")
         self.rows, self.cols, self.topology = rows, cols, topology
         self.n_iter, self.burn_in, self.thin = n_iter, burn_in, thin
         self.ell_grid = np.asarray(ell_grid if ell_grid is not None
@@ -232,10 +232,10 @@ class BayesSOM:
         """
         x = np.asarray(x, dtype=float)
         if x.ndim != 2 or x.shape[0] < 2:
-            raise ValueError("x debe ser una matriz (n, p) con n >= 2")
+            raise ValueError("x must be a 2-D array (n, p) with n >= 2")
         v = np.ones(x.shape[0]) if sample_weight is None else np.asarray(sample_weight, float)
         if v.shape != (x.shape[0],) or np.any(v <= 0):
-            raise ValueError("sample_weight debe ser positivo y de longitud n")
+            raise ValueError("sample_weight must be positive and of length n")
         rng = np.random.default_rng(self.random_state)
         if self.standardize:
             self.mean_ = np.average(x, axis=0, weights=v)

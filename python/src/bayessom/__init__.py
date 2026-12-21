@@ -22,6 +22,9 @@ Priors
 quality
     Measures of how well a fitted map (Bayesian or classical) preserves the metric
     structure of the data.
+datasets
+    A synthetic subscription panel with planted effects, and a reader for your own copy
+    of the KKBox churn data.
 
 The model is specified in ``spec/MODELO.md`` of the repository; the Scala/Spark version
 implements the same specification.
@@ -37,9 +40,9 @@ Examples
 (100, 16)
 """
 
-from . import quality
+from . import datasets, quality
 from .model import BayesSOM, Priors
 from .two_layer import TwoLayerBayesSOM
 
-__all__ = ["BayesSOM", "Priors", "TwoLayerBayesSOM", "quality"]
+__all__ = ["BayesSOM", "Priors", "TwoLayerBayesSOM", "datasets", "quality"]
 __version__ = "0.2.0"

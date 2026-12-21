@@ -126,9 +126,9 @@ class TwoLayerBayesSOM:
 
     def _validate(self) -> None:
         if self.weighting not in WEIGHTINGS:
-            raise ValueError(f"weighting debe ser uno de {WEIGHTINGS}")
+            raise ValueError(f"weighting must be one of {WEIGHTINGS}")
         if self.representation not in REPRESENTATIONS:
-            raise ValueError(f"representation debe ser una de {REPRESENTATIONS}")
+            raise ValueError(f"representation must be one of {REPRESENTATIONS}")
 
     # ------------------------------------------------------------------ primera capa
     def fit(self, x: np.ndarray, strata: np.ndarray) -> TwoLayerBayesSOM:
@@ -208,7 +208,7 @@ class TwoLayerBayesSOM:
                          "whiten_ridge", "noise_strength"):
                 setattr(new, key, val)
             else:
-                raise TypeError(f"opción desconocida: {key}")
+                raise TypeError(f"unknown option: {key}")
         new._validate()
         return new._fit_second()
 
@@ -335,7 +335,7 @@ class TwoLayerBayesSOM:
         strata = np.asarray(strata)
         unknown = ~np.isin(strata, self.strata_)
         if unknown.any():
-            raise ValueError(f"Estratos sin mapa: {sorted(set(strata[unknown]))}")
+            raise ValueError(f"strata not seen in fit: {sorted(set(strata[unknown]))}")
         return {h: (strata == h, self.first_[h].predict_proba(xs[strata == h]))
                 for h in self.strata_ if (strata == h).any()}
 

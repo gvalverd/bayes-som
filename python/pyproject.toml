@@ -41,6 +41,7 @@ Changelog = "https://github.com/gvalverd/bayes-som/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "build", "twine"]
 benchmarks = ["minisom>=2.3"]
+datasets = ["pandas>=1.5"]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5", "mkdocstrings[python]>=0.26"]
 
 [tool.hatch.build.targets.wheel]
