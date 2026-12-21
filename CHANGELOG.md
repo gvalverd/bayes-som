@@ -26,8 +26,13 @@
   (β = 0); con él √GD* es una métrica entre imágenes.
 - Los resultados de los benchmarks del capítulo 5 (`python/reports/`) no se versionan aquí:
   están en `.gitignore` y se guardan en el repo privado de los artículos.
-- `papers/`: esqueletos en LaTeX para The R Journal, Applied Category Theory (EPTCS) y
-  Neurocomputing.
+- `papers/rjournal/`: esqueleto en LaTeX para The R Journal. Los demás artículos están en
+  el repo privado de los artículos.
+- Camino a JOSS (BS-10, B27-B32): `docs/joss.md` con las puertas previas y el calendario
+  (envío no antes del 7 de junio de 2027), `CONTRIBUTING.md` y plantillas de issues.
+- `paper/paper.md`: título más corto, `kohonen` y `ugtm` en el estado del campo, párrafo de
+  construir frente a contribuir, impacto con evidencias concretas y publicaciones
+  relacionadas; DOI de Valverde et al. (2021).
 
 ## 0.2.0 (6 de diciembre de 2026, sin publicar)
 
