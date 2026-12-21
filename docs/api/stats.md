@@ -1,0 +1,3 @@
+# bayessom.stats
+
+::: bayessom.stats

@@ -1,0 +1,3 @@
+# bayessom.quality
+
+::: bayessom.quality

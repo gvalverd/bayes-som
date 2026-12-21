@@ -1,35 +1,56 @@
-"""Conservación del espacio métrico: distancias de imagen y de grafo de la tesis (v0.2).
+"""Metric preservation: how well a fitted map keeps the distances between points.
 
-Reproduce la sección 5.3 de G. Valverde, *Desarrollo de sistemas expertos con
-programación funcional y metodología Big Data* (tesis doctoral, UCM, 2023), con la
-distancia de imagen tomada de Utsugi (1997). Funciona con cualquier SOM: basta con los
-pesos de los nodos, sus coordenadas en el mapa y el nodo ganador de cada punto.
+The quality of a map is measured by comparing two matrices of distances between points:
+the Euclidean distances in the original space and the distances "through the map"
+between their representatives. The functions work with any SOM, Bayesian or classical:
+they only need the node weights, the node coordinates on the map and, depending on the
+measure, the winning node or the soft membership of each point.
 
-Idea: la calidad de un mapa es lo bien que conserva las distancias entre puntos. Se
-compara la matriz de distancias euclídeas entre puntos en el espacio original con la
-matriz de distancias "a través del mapa" entre sus representantes:
+Distances through the map
+-------------------------
+- **Image distance** (`image_distance`): each point is seen as an image of the map
+  whose intensity decays with the Manhattan distance to its winning node (1, 0.75, 0.5,
+  0.25); the distance between two points is the weighted mean, over all pairs of nodes, of
+  ``δ = α · map distance + (1 − α) · distance between weights``. From Utsugi (1997) as
+  used in Valverde (2023), section 5.3.
+- **Graph distance** (`graph_distance`): the map is a graph of immediate
+  neighbours whose edges weigh the distance between the nodes' weights; the distance
+  between two points is the shortest path between their winning nodes.
+- **Membership images** (`bayesian_report`): with a Bayesian SOM the image of a point
+  is its posterior membership, with no arbitrary intensity levels. Measures between images:
+  expected cost (`expected_distance`), corrected image distance GD*
+  (`energy_image_distance`), Wasserstein-1 (`wasserstein_distance`) and IMED
+  (`imed_distance`). For a classical SOM the image is 0/1 at the winner, so both
+  kinds of map are compared on equal terms.
 
-- **distancia de imagen**: cada punto se ve como una imagen del mapa cuya intensidad
-  decae con la distancia (Manhattan) al nodo ganador (1, 0,75, 0,5, 0,25); la distancia
-  entre dos puntos es la media ponderada, sobre todos los pares de nodos, de
-  δ = α · distancia en el mapa + β · distancia entre pesos;
-- **distancia de grafo**: el mapa es un grafo (vecinos inmediatos, con o sin diagonales)
-  cuyas aristas pesan la distancia entre los pesos de sus nodos; la distancia entre dos
-  puntos es la del camino más corto entre sus nodos ganadores.
+`conservation` compares a distance matrix with the original one;
+`thesis_report` and `bayesian_report` run all the measures on a fitted model.
 
-Ambigüedades del texto original y cómo se resuelven aquí (todas configurables):
+Choices made where the original text is ambiguous (all configurable)
+--------------------------------------------------------------------
+1. The thesis cites Kruskal's algorithm for the shortest path. Kruskal builds the minimum
+   spanning tree, not shortest paths. The default is the shortest path in the graph
+   (Dijkstra); ``path="mst"`` uses the path inside Kruskal's tree.
+2. The norm used to compare the two matrices is not fixed. `MetricConservation`
+   reports the sum of absolute differences (original scale), the Frobenius norm of both
+   matrices rescaled to mean 1, Spearman's correlation and Kruskal's stress-1 with optimal
+   scaling.
+3. The image distance is not a metric: ``d(x, x) > 0``. ``centred=True`` subtracts the mean
+   of the two self-distances, which is 0 on the diagonal; `energy_image_distance` is
+   the corrected version whose square root is a metric.
+4. The table of weights of equation (10) has typos (0.565 and 0.2); the implemented values
+   are the products of intensities (0.75² = 0.5625 and 0.5² = 0.25).
 
-1. La tesis dice "algoritmo de Kruskal" para el camino más corto. Kruskal construye el
-   árbol de expansión mínimo, no caminos mínimos. Por defecto se usa el camino más corto
-   en el grafo (Dijkstra); ``path="mst"`` usa el camino dentro del árbol de Kruskal.
-2. La tesis no fija la norma con que se comparan las dos matrices. Se informan la suma de
-   diferencias absolutas (escala original), la de Frobenius con las dos matrices
-   reescaladas a media 1 (comparable entre mapas) y la correlación de Spearman.
-3. La distancia de imagen no es una métrica: d(x, x) > 0, porque suma todos los pares de
-   nodos. ``centred=True`` resta la media de los dos términos propios,
-   d(x, y) - (d(x, x) + d(y, y)) / 2, que sí vale 0 en la diagonal.
-4. La tabla de pesos λ de la ecuación (10) tiene erratas (0,565 y 0,2): son los productos
-   de las intensidades (0,75² = 0,5625 y 0,5² = 0,25), que es lo que se implementa.
+References
+----------
+A. Utsugi, "Hyperparameter selection for self-organizing maps", *Neural Computation*
+9(3), 623-635 (1997).
+
+G. Valverde Castilla, *Desarrollo de sistemas expertos con programación funcional y
+metodología Big Data*, PhD thesis, Universidad Complutense de Madrid (2023).
+
+L. Wang, Y. Zhang and J. Feng, "On the Euclidean distance of images", *IEEE Transactions
+on Pattern Analysis and Machine Intelligence* 27(8), 1334-1339 (2005).
 """
 
 from __future__ import annotations
@@ -57,7 +78,22 @@ def _grid_index(coords: np.ndarray) -> np.ndarray:
 
 
 def intensity(coords: np.ndarray, winners: np.ndarray, levels=THESIS_LEVELS) -> np.ndarray:
-    """Imagen de cada punto, (n, K): intensidad según la distancia Manhattan al ganador."""
+    """Image of each point: intensity of each node given the point's winning node.
+
+    Parameters
+    ----------
+    coords : ndarray of shape (K, 2)
+        Node coordinates (rectangular or hexagonal grid).
+    winners : ndarray of int, shape (n,)
+        Winning node of each point.
+    levels : sequence of float, default=(1.0, 0.75, 0.5, 0.25)
+        Intensity at Manhattan distance 0, 1, 2, ... from the winner. Nodes farther than the
+        last level keep the last value.
+
+    Returns
+    -------
+    ndarray of shape (n, K)
+    """
     g = _grid_index(coords)
     manhattan = np.abs(g[winners][:, None, :] - g[None, :, :]).sum(-1)
     lv = np.asarray(levels, float)
@@ -65,11 +101,29 @@ def intensity(coords: np.ndarray, winners: np.ndarray, levels=THESIS_LEVELS) -> 
 
 
 def delta_matrix(weights: np.ndarray, coords: np.ndarray, alpha: float = 0.5) -> np.ndarray:
-    """δ(k, l) = α · d_D(k, l) + β · GR(k, l), con β = 1 - α.
+    """Cost between nodes used by the image distance, ``δ(k, l) = α d_D(k, l) + β GR(k, l)``.
 
-    d_D es la distancia Manhattan en el mapa dividida por el lado del mapa (N) y GR la
-    distancia euclídea entre pesos dividida por la máxima, como "distancia euclídea
-    normalizada" de la tesis.
+    ``d_D`` is the Manhattan distance on the map divided by the side of the map and ``GR``
+    the Euclidean distance between weights divided by its maximum (the "normalised
+    Euclidean distance" of the thesis); ``β = 1 − α``.
+
+    Parameters
+    ----------
+    weights : ndarray of shape (K, p)
+        Node weights.
+    coords : ndarray of shape (K, 2)
+        Node coordinates.
+    alpha : float, default=0.5
+        Weight of the map distance, in [0, 1].
+
+    Returns
+    -------
+    ndarray of shape (K, K)
+
+    Raises
+    ------
+    ValueError
+        If ``alpha`` is outside [0, 1].
     """
     if not 0 <= alpha <= 1:
         raise ValueError("alpha debe estar en [0, 1]")
@@ -84,7 +138,29 @@ def delta_matrix(weights: np.ndarray, coords: np.ndarray, alpha: float = 0.5) ->
 
 def image_distance(weights, coords, winners, alpha: float = 0.5, centred: bool = False,
                    levels=THESIS_LEVELS) -> np.ndarray:
-    """Matriz (n, n) de distancias de imagen: GD = 2 / (K (K - 1)) · I Δ Iᵀ."""
+    """Image distance between all pairs of points, ``GD = 2 / (K (K − 1)) · I Δ Iᵀ``.
+
+    Parameters
+    ----------
+    weights : ndarray of shape (K, p)
+    coords : ndarray of shape (K, 2)
+    winners : ndarray of int, shape (n,)
+        Winning node of each point.
+    alpha : float, default=0.5
+        See `delta_matrix`.
+    centred : bool, default=False
+        Subtract ``(d(x, x) + d(y, y)) / 2`` so that the diagonal is 0.
+    levels : sequence of float, default=(1.0, 0.75, 0.5, 0.25)
+        See `intensity`.
+
+    Returns
+    -------
+    ndarray of shape (n, n)
+
+    See Also
+    --------
+    energy_image_distance : corrected version (GD*) whose square root is a metric.
+    """
     k = np.asarray(weights).shape[0]
     img = intensity(coords, winners, levels)
     d = 2.0 / (k * (k - 1)) * img @ delta_matrix(weights, coords, alpha) @ img.T
@@ -95,7 +171,20 @@ def image_distance(weights, coords, winners, alpha: float = 0.5, centred: bool =
 
 
 def node_graph(weights, coords, diagonals: bool = False) -> csr_matrix:
-    """Grafo del mapa: aristas entre vecinos inmediatos, con peso la distancia entre pesos."""
+    """Graph of the map: edges between immediate neighbours, weighted by the distance between
+    their weights.
+
+    Parameters
+    ----------
+    weights : ndarray of shape (K, p)
+    coords : ndarray of shape (K, 2)
+    diagonals : bool, default=False
+        Also connect diagonal neighbours (distance √2 on a rectangular grid).
+
+    Returns
+    -------
+    scipy.sparse.csr_matrix of shape (K, K)
+    """
     c = np.asarray(coords, float)
     d_grid = np.sqrt(((c[:, None, :] - c[None]) ** 2).sum(-1))
     limit = np.sqrt(2) + 1e-9 if diagonals else 1.0 + 1e-9
@@ -107,7 +196,28 @@ def node_graph(weights, coords, diagonals: bool = False) -> csr_matrix:
 
 
 def graph_distance(weights, coords, winners, diagonals: bool = False, path: str = "shortest") -> np.ndarray:
-    """Matriz (n, n): longitud del camino entre los nodos ganadores de cada par de puntos."""
+    """Graph distance between all pairs of points: length of the path between their winning
+    nodes in `node_graph`.
+
+    Parameters
+    ----------
+    weights : ndarray of shape (K, p)
+    coords : ndarray of shape (K, 2)
+    winners : ndarray of int, shape (n,)
+    diagonals : bool, default=False
+        See `node_graph`.
+    path : {"shortest", "mst"}, default="shortest"
+        Shortest path in the graph, or path inside its minimum spanning tree (Kruskal).
+
+    Returns
+    -------
+    ndarray of shape (n, n)
+
+    Raises
+    ------
+    ValueError
+        If ``path`` is unknown.
+    """
     g = node_graph(weights, coords, diagonals)
     if path == "mst":
         g = minimum_spanning_tree(g)
@@ -119,27 +229,95 @@ def graph_distance(weights, coords, winners, diagonals: bool = False, path: str 
 
 @dataclass
 class MetricConservation:
-    """Comparación entre la matriz de distancias originales y la del mapa."""
+    """Comparison between the original distance matrix and a distance matrix through the map.
+
+    Attributes
+    ----------
+    sum_abs_diff : float
+        Sum of absolute differences over all ordered pairs, original scale (as in table 5.3
+        of the thesis). Depends on the scale of the map distance.
+    frobenius_scaled : float
+        ``‖D/mean(D) − M/mean(M)‖_F / n``: comparable between maps. Lower is better.
+    spearman : float
+        Spearman correlation between the two sets of distances: 1 means the order of the
+        distances is fully preserved.
+    stress_scaled : float
+        Kruskal's stress-1 after rescaling the map distances by the least-squares factor.
+        Independent of the scale of the map distance. Lower is better.
+    """
     sum_abs_diff: float        # como en la tabla 5.3 (escala original)
     frobenius_scaled: float    # ‖D/mean(D) − M/mean(M)‖_F / n: comparable entre mapas
     spearman: float            # orden de las distancias conservado (1 = perfecto)
+    stress_scaled: float = float("nan")  # stress-1 con el mapa reescalado al mejor factor
 
 
 def conservation(x: np.ndarray, d_map: np.ndarray) -> MetricConservation:
+    """Compare the Euclidean distances between points with distances through the map.
+
+    Parameters
+    ----------
+    x : ndarray of shape (n, p)
+        Points, in the space where the original distances are measured.
+    d_map : ndarray of shape (n, n)
+        Distances between the same points through the map, for example from
+        `image_distance` or `graph_distance`.
+
+    Returns
+    -------
+    MetricConservation
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> x = np.array([[0.0, 0.0], [1.0, 0.0], [3.0, 0.0]])
+    >>> d = np.abs(x[:, None, 0] - x[None, :, 0])
+    >>> round(conservation(x, d).spearman, 6)
+    1.0
+    """
     x = np.asarray(x, float)
     d_orig = np.sqrt(((x[:, None, :] - x[None]) ** 2).sum(-1))
     iu = np.triu_indices(x.shape[0], 1)
     a, b = d_orig[iu], d_map[iu]
     scaled = np.sqrt(((a / a.mean() - b / b.mean()) ** 2).sum() * 2) / x.shape[0]
+    # stress-1 de Kruskal con escala óptima: s = argmin Σ(a − s·b)², stress = √(Σ(a − s·b)² / Σa²).
+    # No depende de la escala de la distancia del mapa (la de imagen de la tesis es ~7 veces
+    # menor que la original, y su suma de diferencias mide sobre todo esa diferencia de escala).
+    s_opt = (a @ b) / (b @ b) if b @ b > 0 else 0.0
+    stress = np.sqrt(((a - s_opt * b) ** 2).sum() / (a @ a))
     return MetricConservation(float(np.abs(a - b).sum() * 2), float(scaled),
-                              float(spearmanr(a, b).correlation))
+                              float(spearmanr(a, b).correlation), float(stress))
 
 
 def thesis_report(model, x: np.ndarray, sample: int = 500, alpha: float = 0.5,
                   diagonals: bool = False, path: str = "shortest", centred: bool = False,
                   random_state: int | None = 0) -> dict:
-    """Las dos medidas de la tesis para un modelo ajustado (BayesSOM u otro con
-    ``weights_mean_``, ``coords_`` y ``predict``), sobre una muestra de puntos."""
+    """The two measures of the thesis (image and graph distance) for a fitted model.
+
+    Parameters
+    ----------
+    model : object
+        Fitted map with ``weights_mean_``, ``coords_`` and ``predict`` (a `BayesSOM`
+        or a wrapper around a classical SOM).
+    x : ndarray of shape (n, p)
+    sample : int, default=500
+        Number of points sampled to build the n x n matrices.
+    alpha : float, default=0.5
+        See `delta_matrix`.
+    diagonals : bool, default=False
+        See `node_graph`.
+    path : {"shortest", "mst"}, default="shortest"
+        See `graph_distance`.
+    centred : bool, default=False
+        See `image_distance`.
+    random_state : int or None, default=0
+        Seed for the sample of points.
+
+    Returns
+    -------
+    dict
+        ``{"n_points", "image", "graph", "settings"}``, where ``image`` and ``graph`` hold
+        the fields of `MetricConservation`.
+    """
     x = np.asarray(x, float)
     rng = np.random.default_rng(random_state)
     idx = rng.choice(x.shape[0], min(sample, x.shape[0]), replace=False)
@@ -178,7 +356,19 @@ def thesis_report(model, x: np.ndarray, sample: int = 500, alpha: float = 0.5,
 
 
 def hard_membership(winners: np.ndarray, k: int) -> np.ndarray:
-    """Imagen 0/1 en el nodo ganador, (n, K): la de un SOM sin pertenencia blanda."""
+    """Image that is 1 at the winning node and 0 elsewhere, the image of a SOM without soft
+    membership.
+
+    Parameters
+    ----------
+    winners : ndarray of int, shape (n,)
+    k : int
+        Number of nodes.
+
+    Returns
+    -------
+    ndarray of shape (n, k)
+    """
     winners = np.asarray(winners, int)
     out = np.zeros((winners.size, k))
     out[np.arange(winners.size), winners] = 1.0
@@ -186,8 +376,27 @@ def hard_membership(winners: np.ndarray, k: int) -> np.ndarray:
 
 
 def membership_images(model, x: np.ndarray) -> np.ndarray:
-    """Pertenencia de cada punto a cada nodo, (n, K): ``predict_proba`` si el modelo la
-    tiene; si no, la imagen 0/1 de ``predict``."""
+    """Membership of each point to each node, used as its image.
+
+    Uses ``model.predict_proba`` when the model has it; otherwise the 0/1 image of
+    ``model.predict`` (see `hard_membership`).
+
+    Parameters
+    ----------
+    model : object
+        Fitted map with ``predict`` and ``weights_mean_``, and optionally ``predict_proba``.
+    x : ndarray of shape (n, p)
+
+    Returns
+    -------
+    ndarray of shape (n, K)
+        Rows sum to 1.
+
+    Raises
+    ------
+    ValueError
+        If the rows are not probability distributions.
+    """
     x = np.asarray(x, float)
     if hasattr(model, "predict_proba"):
         p = np.asarray(model.predict_proba(x), float)
@@ -200,8 +409,32 @@ def membership_images(model, x: np.ndarray) -> np.ndarray:
 
 def node_cost(weights, coords, cost: str = "delta", alpha: float = 0.5,
               diagonals: bool = False) -> np.ndarray:
-    """Coste C(k, l) entre nodos: ``delta`` (el δ de la tesis), ``graph`` (camino mínimo
-    en el grafo del mapa, sumando distancias entre pesos) o ``map`` (Manhattan / lado)."""
+    """Cost ``C(k, l)`` between nodes for the measures between images.
+
+    Parameters
+    ----------
+    weights : ndarray of shape (K, p)
+    coords : ndarray of shape (K, 2)
+    cost : {"delta", "graph", "map", "grid"}, default="delta"
+        ``"delta"``: the δ of the thesis (`delta_matrix`). ``"graph"``: shortest path in
+        the map's graph, adding distances between weights. ``"map"``: Manhattan distance on the
+        map divided by its side. ``"grid"``: Euclidean distance between node positions divided
+        by the side; it does not use the weights (no circularity with the original space) and,
+        being of strictly negative type, makes ``√GD*`` a metric between images.
+    alpha : float, default=0.5
+        Only for ``"delta"``.
+    diagonals : bool, default=False
+        Only for ``"graph"``.
+
+    Returns
+    -------
+    ndarray of shape (K, K)
+
+    Raises
+    ------
+    ValueError
+        If ``cost`` is unknown.
+    """
     if cost == "delta":
         return delta_matrix(weights, coords, alpha)
     if cost == "graph":
@@ -209,7 +442,11 @@ def node_cost(weights, coords, cost: str = "delta", alpha: float = 0.5,
     if cost == "map":
         g = _grid_index(coords)
         return np.abs(g[:, None, :] - g[None, :, :]).sum(-1) / (int(g.max(0).max()) + 1)
-    raise ValueError("cost debe ser 'delta', 'graph' o 'map'")
+    if cost == "grid":
+        c = np.asarray(coords, float)
+        side = int(_grid_index(coords).max(0).max()) + 1
+        return np.sqrt(((c[:, None, :] - c[None]) ** 2).sum(-1)) / side
+    raise ValueError("cost debe ser 'delta', 'graph', 'map' o 'grid'")
 
 
 def _centre(d: np.ndarray) -> np.ndarray:
@@ -218,24 +455,82 @@ def _centre(d: np.ndarray) -> np.ndarray:
 
 
 def expected_distance(images: np.ndarray, cost: np.ndarray, centred: bool = False) -> np.ndarray:
-    """Variante (a) con la pertenencia como intensidad: P C Pᵀ, (n, n).
+    """Expected cost between the nodes of two points, ``P C Pᵀ``.
 
-    Es el coste esperado entre el nodo de un punto y el del otro si cada uno se sortea con
-    su pertenencia. Como en la tesis, d(x, x) > 0 salvo que la imagen sea 0/1;
-    ``centred=True`` resta la media de los términos propios.
+    Each point's node is drawn from its image (membership), and the cost between the two
+    nodes is averaged. As in the thesis, ``d(x, x) > 0`` unless the image is 0/1.
+
+    Parameters
+    ----------
+    images : ndarray of shape (n, K)
+    cost : ndarray of shape (K, K)
+    centred : bool, default=False
+        Subtract the mean of the two self-distances, so that the diagonal is 0.
+
+    Returns
+    -------
+    ndarray of shape (n, n)
     """
     p = np.asarray(images, float)
     d = p @ np.asarray(cost, float) @ p.T
     return _centre(d) if centred else d
 
 
-def joint_image_distance(images: np.ndarray, cost: np.ndarray) -> np.ndarray:
-    """Variante (b) de la tesis: Σ_kl (p_ik p_jk)(p_il p_jl) C(k, l), (n, n).
+def energy_image_distance(images: np.ndarray, cost: np.ndarray, root: bool = True) -> np.ndarray:
+    """Corrected image distance (GD*), built from differences of images.
 
-    La tesis la describe como el producto de cuatro factores (cada nodo visto desde las dos
-    imágenes) pero no la aplica. Pondera solo la zona del mapa que las dos imágenes
-    comparten, de modo que crece con el solapamiento y es 0 si no se solapan: se informa
-    como medida experimental, no como métrica.
+    ``GD*(A, B) = −½ Σ_kl (A_k − B_k)(A_l − B_l) C(k, l)``, with each image normalised to sum
+    1. It is the centred version of the image distance of the thesis and the energy distance
+    between the two images seen as distributions over the nodes. ``GD*(A, A) = 0``; if the cost
+    is of negative type (``node_cost(..., "delta")`` is), ``GD* ≥ 0`` and ``√GD*`` is a
+    pseudometric, and a metric when the cost includes a Euclidean part between distinct
+    weights or is ``node_cost(..., "grid")``.
+
+    Works with the thesis image (`intensity`) and with Bayesian membership.
+
+    Parameters
+    ----------
+    images : ndarray of shape (n, K)
+        Non-negative images with positive total mass.
+    cost : ndarray of shape (K, K)
+    root : bool, default=True
+        Return ``√GD*`` instead of ``GD*``.
+
+    Returns
+    -------
+    ndarray of shape (n, n)
+
+    Raises
+    ------
+    ValueError
+        If an image has no mass.
+    """
+    p = np.asarray(images, float)
+    s = p.sum(1, keepdims=True)
+    if np.any(s <= 0):
+        raise ValueError("cada imagen debe tener masa positiva")
+    p = p / s
+    d = np.clip(_centre(p @ np.asarray(cost, float) @ p.T), 0.0, None)   # redondeo
+    np.fill_diagonal(d, 0.0)
+    return np.sqrt(d) if root else d
+
+
+def joint_image_distance(images: np.ndarray, cost: np.ndarray) -> np.ndarray:
+    """Variant (b) of the thesis, ``Σ_kl (p_ik p_jk)(p_il p_jl) C(k, l)``.
+
+    The thesis describes it as the product of four factors (each node seen from both images)
+    but does not use it. It only weighs the region of the map that both images share, so it
+    grows with the overlap and is 0 when they do not overlap: an experimental measure, not a
+    metric.
+
+    Parameters
+    ----------
+    images : ndarray of shape (n, K)
+    cost : ndarray of shape (K, K)
+
+    Returns
+    -------
+    ndarray of shape (n, n)
     """
     p = np.asarray(images, float)
     c = np.asarray(cost, float)
@@ -269,12 +564,29 @@ def _exact_w1(a: np.ndarray, b: np.ndarray, cost: np.ndarray) -> float:
 
 def wasserstein_distance(images: np.ndarray, cost: np.ndarray, reg: float = 0.02,
                          n_iter: int = 300, exact: bool = False, batch: int = 2048) -> np.ndarray:
-    """Wasserstein-1 entre imágenes con coste C, (n, n).
+    """Wasserstein-1 distance between images with ground cost ``C``.
 
-    Por defecto, divergencia de Sinkhorn S(a, b) = W_ε(a, b) − (W_ε(a, a) + W_ε(b, b)) / 2,
-    con ε = reg · max(C): aproxima W-1, vale 0 en la diagonal y se calcula por lotes.
-    Con imágenes 0/1 da exactamente C(ganador_i, ganador_j). ``exact=True`` resuelve el
-    problema de transporte por programación lineal (lento; para validar con pocos puntos).
+    By default, the Sinkhorn divergence ``S(a, b) = W_ε(a, b) − (W_ε(a, a) + W_ε(b, b)) / 2``
+    with ``ε = reg · max(C)``: it approximates W-1, is 0 on the diagonal and is computed in
+    batches. With 0/1 images it equals ``C(winner_i, winner_j)``.
+
+    Parameters
+    ----------
+    images : ndarray of shape (n, K)
+    cost : ndarray of shape (K, K)
+    reg : float, default=0.02
+        Entropic regularisation, relative to the largest cost.
+    n_iter : int, default=300
+        Sinkhorn iterations.
+    exact : bool, default=False
+        Solve each transport problem exactly by linear programming (slow; to validate on a
+        few points).
+    batch : int, default=2048
+        Pairs processed at a time.
+
+    Returns
+    -------
+    ndarray of shape (n, n)
     """
     p = np.asarray(images, float)
     c = np.asarray(cost, float)
@@ -298,8 +610,20 @@ def wasserstein_distance(images: np.ndarray, cost: np.ndarray, reg: float = 0.02
 
 
 def imed_distance(images: np.ndarray, metric: np.ndarray) -> np.ndarray:
-    """IMED: sqrt((p_i − p_j)ᵀ G (p_i − p_j)), (n, n), con G simétrica semidefinida positiva
-    (por ejemplo ``BayesSOM.node_correlation()``). Con G = I es la euclídea entre imágenes."""
+    """IMage Euclidean Distance (IMED), ``sqrt((p_i − p_j)ᵀ G (p_i − p_j))``.
+
+    Parameters
+    ----------
+    images : ndarray of shape (n, K)
+    metric : ndarray of shape (K, K)
+        Symmetric positive semidefinite matrix, for example
+        `BayesSOM.node_correlation` or `grid_kernel`. With the identity it is the
+        Euclidean distance between images.
+
+    Returns
+    -------
+    ndarray of shape (n, n)
+    """
     p = np.asarray(images, float)
     q = p @ np.asarray(metric, float) @ p.T
     d2 = np.diag(q)[:, None] + np.diag(q)[None, :] - 2 * q
@@ -307,7 +631,19 @@ def imed_distance(images: np.ndarray, metric: np.ndarray) -> np.ndarray:
 
 
 def grid_kernel(coords: np.ndarray, sigma: float = 1.0) -> np.ndarray:
-    """Núcleo gaussiano entre nodos, exp(−d² / 2σ²): la G de IMED para mapas sin C(ℓ̂)."""
+    """Gaussian kernel between nodes, ``exp(−d² / 2σ²)``: the ``G`` of IMED for maps that do not
+    estimate a node correlation.
+
+    Parameters
+    ----------
+    coords : ndarray of shape (K, 2)
+    sigma : float, default=1.0
+        Bandwidth, in units of the distance between neighbouring nodes.
+
+    Returns
+    -------
+    ndarray of shape (K, K)
+    """
     c = np.asarray(coords, float)
     d2 = ((c[:, None, :] - c[None]) ** 2).sum(-1)
     return np.exp(-d2 / (2 * sigma ** 2))
@@ -316,13 +652,41 @@ def grid_kernel(coords: np.ndarray, sigma: float = 1.0) -> np.ndarray:
 def bayesian_report(model, x: np.ndarray, sample: int = 300, alpha: float = 0.5,
                     diagonals: bool = False, centred: bool = True, wasserstein: bool = True,
                     random_state: int | None = 0) -> dict:
-    """Conservación del espacio métrico con las imágenes de pertenencia, para cualquier
-    modelo con ``weights_mean_``, ``coords_`` y ``predict`` (y ``predict_proba`` si lo tiene).
+    """Metric preservation measured with membership images, for any fitted map.
 
-    Devuelve, para cada medida, la comparación con la matriz de distancias originales
-    (``conservation``): la imagen de la tesis desde el ganador, la imagen de pertenencia en
-    sus variantes (a) y (b), el grafo esperado, Wasserstein con el δ de la tesis e IMED
-    (con ``node_correlation()`` si el modelo la tiene; si no, un núcleo gaussiano).
+    Parameters
+    ----------
+    model : object
+        Fitted map with ``weights_mean_``, ``coords_`` and ``predict``; ``predict_proba`` and
+        ``node_correlation`` are used when available.
+    x : ndarray of shape (n, p)
+    sample : int, default=300
+        Number of points sampled to build the n x n matrices.
+    alpha : float, default=0.5
+        See `delta_matrix`.
+    diagonals : bool, default=False
+        See `node_graph`.
+    centred : bool, default=True
+        Centre the image distances (see `expected_distance`).
+    wasserstein : bool, default=True
+        Include the Wasserstein distance, the slowest measure.
+    random_state : int or None, default=0
+        Seed for the sample of points.
+
+    Returns
+    -------
+    dict
+        One entry per measure, with the fields of `MetricConservation`:
+        ``image_thesis`` (thesis image from the winner), ``image_membership`` and
+        ``image_membership_joint`` (variants a and b), ``graph_expected``, ``imed`` and
+        ``wasserstein``; plus ``settings``.
+
+    Examples
+    --------
+    >>> from bayessom import quality
+    >>> report = quality.bayesian_report(som, x, sample=200)  # doctest: +SKIP
+    >>> report["imed"]["spearman"]  # doctest: +SKIP
+    0.91
     """
     x = np.asarray(x, float)
     rng = np.random.default_rng(random_state)

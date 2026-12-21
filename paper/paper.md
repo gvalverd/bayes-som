@@ -1,5 +1,5 @@
 ---
-title: 'bayes-som: Bayesian one- and two-layer self-organizing maps with soft membership, neighbourhood priors and out-of-distribution scores, in Python and Apache Spark'
+title: 'bayes-som: Bayesian self-organizing maps in Python and Apache Spark'
 tags:
   - Python
   - Scala
@@ -20,7 +20,7 @@ affiliations:
     index: 1
   - name: Universidad Politécnica de Madrid, Spain
     index: 2
-date: 6 December 2026
+date: 9 December 2026
 bibliography: paper.bib
 ---
 
@@ -66,12 +66,14 @@ reproducible re-analysis of the experiments in @valverde2021twolayer.
 
 # State of the field
 
-General-purpose SOM libraries in Python such as MiniSom [@vettigli2018minisom] and
-Somoclu [@wittek2017somoclu] implement the classical online or batch algorithms
-efficiently, including GPU and cluster versions in the latter, but they return point
+General-purpose SOM libraries such as MiniSom [@vettigli2018minisom] and
+Somoclu [@wittek2017somoclu] in Python, and `kohonen` [@wehrens2018kohonen] in R, implement
+the classical online or batch algorithms efficiently, including GPU and cluster versions in
+Somoclu and multi-layer "super-organizing" maps in `kohonen`, but they return point
 estimates. Probabilistic alternatives exist. @utsugi1997 placed a Gaussian smoothness prior
 on the reference vectors and selected hyperparameters by evidence maximisation, and the
-generative topographic mapping [@bishop1998gtm], available in Python through `ugtm`,
+generative topographic mapping [@bishop1998gtm], available in Python through `ugtm`
+[@gaspar2018ugtm],
 defines a constrained Gaussian mixture through a smooth latent mapping fitted by
 expectation-maximisation. `bayes-som` is closest to Utsugi's model. It differs in that
 inference is fully Bayesian by Gibbs sampling, including the neighbourhood scale, it
@@ -79,6 +81,14 @@ supports sample weights and a two-layer stratified fit, it exposes the node corr
 for reuse in other models, and it runs on Spark with the same sampler. We are not aware of
 an open implementation that combines these features or that implements the
 metric-preservation distances of @valverde2023thesis.
+
+We chose to build a new package rather than contribute to an existing one. The libraries
+above are built around a deterministic update of the weights, so a sampler that keeps a
+posterior over weights, memberships and the neighbourhood scale would replace their core
+rather than extend it, and none of them shares one model between an in-memory and a Spark
+implementation. The quality measures do not depend on the fitting method: they take node weights, grid
+coordinates and winning nodes as plain arrays, so they also apply to maps fitted with
+MiniSom or any other library, which is how the package's benchmarks use them.
 
 # Software design
 
@@ -101,14 +111,27 @@ documents the default.
 
 # Research impact statement
 
-The package is new, and its impact so far is limited to the authors' work. It is used as a
-component of an open, agent-orchestrated case study on subscription churn, and it provides
-reproducible code for the simulation study of @valverde2021twolayer and chapter 5 of
-@valverde2023thesis, whose original Scala code was not preserved. A first re-run with three
-repetitions does not confirm the advantage of the two-layer map reported in the original
-table, which shows why a public, tested implementation is needed. A benchmark against
-MiniSom and a Gaussian mixture with 20 repetitions per configuration is part of the
-release plan.
+The package provides the reference implementation for the following work:
+
+- reproducible code for the simulation study of @valverde2021twolayer and chapter 5 of
+  @valverde2023thesis, whose original code was not preserved. Re-running it with repeated
+  seeds did not confirm the advantage of the two-layer map reported in the original table,
+  which is the kind of check a public, tested implementation makes possible
+  **[PENDIENTE: resultado con 20 repeticiones de B06]**;
+- a preprint on stochastic variational inference for the Bayesian SOM
+  **[PENDIENTE: cita arXiv]**;
+- two methodological articles, on the two-layer model and on measuring metric preservation,
+  whose experiments are run with this package **[PENDIENTE: citas arXiv]**;
+- a case study on churn in the public KKBox subscription data, where the node correlation is
+  the prior of a hierarchical model of discount effects
+  **[PENDIENTE: enlace a resultados publicados]**.
+
+**[PENDIENTE: uso por terceros, si lo hay: issues o PR externos, cursos, proyectos.]**
+
+# Related publications
+
+The articles listed above are in preparation by the same authors. They report research
+results obtained with the package; this paper describes only the software.
 
 # AI usage disclosure
 

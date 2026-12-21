@@ -1,0 +1,32 @@
+% Envoltorio de The R Journal, adaptado de inst/tex/RJwrapper.tex de rjtools
+% (https://github.com/rjournal/rjtools) sin las variables de pandoc.
+% RJournal.sty es la versión oficial v0.17 (2025/10/05), copiada sin cambios.
+% Compilar: latexmk -pdf RJwrapper.tex
+\documentclass[a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{RJournal}
+\usepackage{amsmath,amssymb,array}
+\usepackage{booktabs}
+
+% tightlist command for lists without linebreak
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+% Marcador visible para lo que falta antes de enviar.
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDIENTE:} #1\textbf{]}}}
+
+\begin{document}
+
+%% do not edit, for illustration only
+\sectionhead{Contributed research article}
+\volume{XX}
+\volnumber{YY}
+\year{20ZZ}
+\month{AAAA}
+
+\begin{article}
+  \input{valverde-mira}
+\end{article}
+
+\end{document}

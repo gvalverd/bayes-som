@@ -1,0 +1,475 @@
+% Artículo de método para Neurocomputing (Elsevier).
+% Plantilla oficial: elsarticle.cls (CTAN / TeX Live, paquete texlive-publishers),
+% estilo de referencias numérico elsarticle-num, como pide Neurocomputing.
+% Compilar: latexmk -pdf main.tex
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{lineno}
+\linenumbers
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDIENTE:} #1\textbf{]}}}
+\newcommand{\R}{\mathbb{R}}
+
+\journal{Neurocomputing}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Bayesian one- and two-layer self-organizing maps for rare components:\\
+membership images and the measurement of metric preservation}
+
+\author[uv]{Gabriel Antonio Valverde Castilla\corref{cor1}}
+\ead{PENDIENTE}
+\cortext[cor1]{Corresponding author.}
+\author[upm]{Jos\'e Manuel Mira McWilliams}
+\author[ucm]{Beatriz Gonz\'alez-P\'erez\fnref{fn1}}
+\fntext[fn1]{\pending{coautoría pendiente de confirmar por Beatriz Gonz\'alez-P\'erez}}
+
+\affiliation[uv]{organization={Universidad Villanueva},
+  city={Madrid}, country={Spain}}
+\affiliation[upm]{organization={Universidad Polit\'ecnica de Madrid},
+  city={Madrid}, country={Spain}}
+\affiliation[ucm]{organization={Universidad Complutense de Madrid},
+  city={Madrid}, country={Spain}}
+
+\begin{abstract}
+Self-organizing maps (SOMs) tend to absorb small but relevant components of a population
+into the nodes of larger neighbouring components. A previous simulation study showed that a
+two-layer SOM, with one map per stratum and a final map on their prototypes, represented
+an outlying low-weight mixture component better than a single map. We revisit that
+problem with a Bayesian SOM in which the node weights are a Gaussian random field on the
+grid and every point has a posterior membership to every node. We (i) describe the one-
+and two-layer Bayesian SOM and the composition of memberships across layers; (ii) define
+the \emph{membership image} of a point, its posterior membership seen as an image on the
+grid, and use it to extend the image- and graph-based distances previously proposed to
+measure metric preservation, with an expected-cost variant, a joint variant, an expected
+graph distance, a Wasserstein distance computed through the Sinkhorn divergence and an
+image Euclidean distance whose metric is the node correlation estimated by the model; and
+(iii) set out a pre-registered experimental design with the 2021 setting as base case,
+variants of the second layer, 30 repetitions per configuration, a sensitivity analysis and
+real data sets with rare groups. \pending{resumen de resultados cuando terminen los
+experimentos B19}.
+\end{abstract}
+
+\begin{keyword}
+self-organizing maps \sep Bayesian inference \sep Gibbs sampling \sep outlier
+representation \sep topology preservation \sep optimal transport
+\end{keyword}
+
+\end{frontmatter}
+
+% =====================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+A self-organizing map \cite{kohonen1982,kohonen2001} projects multivariate data onto a
+low-dimensional grid of nodes through two forms of learning: competition, which assigns
+each observation to a winning node, and cooperation, which moves the winner and its
+neighbours towards the observation. Cooperation is what preserves topology, but it also
+pulls nodes that represent a small component towards larger neighbouring components. When
+the small component is the one of interest (an advanced stage of a disease, a rare
+customer behaviour, an anomalous industrial state) the map may fail to represent it at
+all. SOMs have long been used for outlier detection \cite{munoz1998outliers}, and
+hierarchical and two-level schemes have been proposed for clustering
+\cite{vesanto2000clustering} and for growing hierarchies of maps \cite{rauber2002ghsom}.
+
+In \cite{valverde2021twolayer} (also Chapter 5 of \cite{valverde2023thesis}) we compared
+a one-layer SOM with a two-layer SOM in which prior knowledge splits the sample into
+strata, one map is trained per stratum and a final map is trained on the union of their
+prototypes. In a simulated Gaussian mixture with an outlying low-weight component, the
+two-layer setting represented the outlier better while keeping the distances between the
+outlier and the other components, as measured by two new distances between points through
+the map: an image-based distance and a graph-based distance. That study reported a single
+run of each configuration. The original code was not preserved, and the simulated data
+cannot be regenerated exactly.
+
+This paper extends that work in three directions.
+First, we replace the classical SOM by a Bayesian SOM, specified in the open-source library
+\texttt{bayes-som}, in which cooperation is a Gaussian random field prior on the node
+weights and competition is a posterior membership (Section~\ref{sec:model}). Related
+probabilistic maps include the smoothness prior of \cite{utsugi1997} and the generative
+topographic mapping \cite{bishop1998gtm}.
+Second, we use the posterior membership of a point as its image on the grid and extend the
+metric-preservation measures of \cite{valverde2023thesis} accordingly, resolving several
+ambiguities in their original definition (Section~\ref{sec:images}).
+Third, we evaluate one- and two-layer maps, classical and Bayesian, together with improved
+variants of the second layer, under a protocol fixed before running the experiments, with
+30 repetitions, a sensitivity analysis and real data (Section~\ref{sec:design}).
+
+% =====================================================================================
+\section{Bayesian one- and two-layer SOM}
+\label{sec:model}
+
+\subsection{One-layer model}
+Let $x_i \in \R^p$, $i = 1,\dots,n$, be the data, with optional sample weights $v_i > 0$.
+The map has $K = R \times C$ nodes with coordinates $r_k$ on a rectangular or hexagonal grid,
+and $d_{kl} = \lVert r_k - r_l \rVert$. The model is
+\begin{align}
+C(\ell)_{kl} &= \exp(-d_{kl}/\ell) \quad (+10^{-6} \text{ on the diagonal}), &
+\ell &\sim \mathrm{Unif}\{\ell_1,\dots,\ell_M\}, \nonumber\\
+w_{\cdot j} &\sim \mathcal{N}\bigl(m_j \mathbf{1}_K,\ s_j^2\, C(\ell)\bigr),\ j=1,\dots,p, &
+\pi &\sim \mathrm{Dirichlet}(a_0 \mathbf{1}_K), \label{eq:model}\\
+z_i \mid \pi &\sim \mathrm{Cat}(\pi), &
+x_{ij} \mid z_i = k &\sim \mathcal{N}(w_{kj}, \tau_j^2), \nonumber
+\end{align}
+with $\tau_j^2 \sim \mathrm{InvGamma}(a_\tau, b_\tau)$,
+$s_j^2 \sim \mathrm{InvGamma}(a_s, b_s)$ and $m_j \sim \mathcal{N}(0, 10^2)$. With
+standardised data the defaults are $a_0 = 1$, $a_\tau = b_\tau = 1$, $a_s = 2$, $b_s = 1$ and
+twelve values of $\ell$ log-spaced between $0.5$ and $\max(R, C)$. Two neighbouring nodes
+have similar weights because the prior correlates them, not because an update rule drags
+them; the neighbourhood radius $\ell$ is estimated rather than scheduled.
+
+\subsection{Inference}
+We use Gibbs sampling \cite{gelfand1990sampling}. Each sweep (i) computes the membership
+probabilities $P(z_i = k) \propto \pi_k \prod_j \mathcal{N}(x_{ij}; w_{kj}, \tau_j^2)$ and
+samples $z_i$; (ii) accumulates the weighted sufficient statistics
+$n_k = \sum_i v_i [z_i = k]$, $S_{kj} = \sum_i v_i x_{ij}[z_i = k]$ and
+$Q_j = \sum_i v_i (x_{ij} - w_{z_i j})^2$; (iii) draws $\pi \sim \mathrm{Dirichlet}(a_0 + n)$;
+(iv) draws each $w_{\cdot j}$ from its Gaussian full conditional, with precision
+$\Lambda = C(\ell)^{-1}/s_j^2 + \mathrm{diag}(n)/\tau_j^2$; (v)--(vii) draws $\tau_j^2$,
+$s_j^2$ and $m_j$ from their conjugate conditionals; and (viii) draws $\ell$ on its grid, a
+griddy Gibbs step \cite{ritter1992griddy} whose $M$ Cholesky factors are computed once.
+Only steps (i)--(ii) touch the data. Initialisation on the plane of the first two
+principal components fixes the orientation of the map, so label switching is limited to the
+symmetries of the grid, and samples are aligned with the initialisation before averaging.
+An optional warm-up keeps $\ell$ at its largest value during the first iterations, which
+orders the map as the coarse phase of Kohonen's algorithm does.
+
+The outputs used below are the posterior mean of the node weights, the \emph{posterior
+membership} $\bar\rho(x) \in \Delta^{K-1}$ of each point (the posterior mean of the vector
+of membership probabilities), the estimated node correlation $C(\hat\ell)$ and the
+posterior predictive density of new points.
+
+\subsection{Two-layer model}
+Given strata $h = 1,\dots,H$ defined by prior knowledge, the two-layer Bayesian SOM
+(i) fits one map per stratum; (ii) fits a second map on the union of the first-layer
+posterior prototypes, giving each prototype of stratum $h$ the sample weight
+$v = (\sum_{h'} K_{h'}/H)/K_h$, so that every stratum enters the second map with the same
+total weight and the weights add up to the number of prototypes rather than to the number
+of data points; and (iii) projects each point onto the final map by composing memberships,
+\begin{equation}
+\label{eq:compose}
+P(\text{node}_2 = k \mid x) = \sum_{l} P(\text{node}_1 = l \mid x)\,
+P(\text{node}_2 = k \mid \text{prototype } l).
+\end{equation}
+The classical two-layer SOM of \cite{valverde2021twolayer} is the special case in which
+both memberships are hard assignments.
+
+\subsection{Variants of the second layer}
+\label{sec:variants}
+A pilot reproduction of the 2021 setting with three repetitions (Section~\ref{sec:pilot})
+suggested that the first layer isolates the outlying component within its strata but the
+second layer mixes its prototypes again with those of the component it clones. We therefore
+evaluate four variants of the second layer, each a separate factor of the design:
+\begin{enumerate}
+\item[(V1)] a larger final map than the first-layer maps;
+\item[(V2)] larger sample weights for the prototypes of small strata;
+\item[(V3)] lower observation noise in the Bayesian second layer, so that prototypes are
+  not smoothed together;
+\item[(V4)] a hierarchical label (stratum, first-layer node) kept alongside the final node.
+\end{enumerate}
+\pending{definición exacta de cada variante y de sus parámetros cuando esté la tarea B18}.
+
+% =====================================================================================
+\section{Membership images and metric preservation}
+\label{sec:images}
+
+\subsection{Distances through the map}
+Following \cite[Section 5.3]{valverde2023thesis}, the quality of a map is assessed by how
+well it preserves the metric of the data: given a sample of $n$ points, the $n \times n$
+matrix $D$ of Euclidean distances in the original space is compared with a matrix $M$ of
+distances ``through the map''. Classical measures of topology preservation include the
+topographic product \cite{bauer1992topographic} and the topographic error
+\cite{kiviluoto1996topology}; we focus on metric preservation because it uses both the grid
+and the node weights. For the Bayesian SOM the topographic error is expected to be higher
+than for a classical SOM, because the model allows two non-adjacent nodes to represent the
+same group.
+
+The two distances of \cite{valverde2023thesis} combine a grid distance and a weight
+distance between nodes,
+\begin{equation}
+\label{eq:delta}
+\delta(k, l) = \alpha\, \frac{\lVert g_k - g_l \rVert_1}{N}
++ (1-\alpha)\, \frac{\lVert w_k - w_l \rVert}{\max_{k',l'} \lVert w_{k'} - w_{l'} \rVert},
+\qquad 0 \le \alpha \le 1,
+\end{equation}
+where $g_k$ are the integer grid coordinates and $N$ the side of the map.
+
+\paragraph{Image-based distance.} Each point $x_i$ defines an image $I(x_i)$ on the grid whose
+intensity is 1 at the winning node and 0.75, 0.5 and 0.25 at grid (Manhattan) distances
+1, 2 and $\ge 3$; the idea of treating the map as an image comes from \cite{utsugi1997}.
+The distance is
+\begin{equation}
+\label{eq:image}
+\mathrm{GD}(x_i, x_j) = \frac{2}{K(K-1)} \sum_{k,l} I_k(x_i)\, I_l(x_j)\, \delta(k, l).
+\end{equation}
+The thesis considered two weightings, (a) the product of the two intensities, as in
+\eqref{eq:image}, and (b) a ``joint probability'' of the two nodes given by the product of
+four factors, and applied only (a).
+
+\paragraph{Graph-based distance.} The map is a graph whose edges join immediate neighbours
+(optionally including diagonals) with length $\lVert w_k - w_l \rVert$, and the distance
+between two points is the length of the shortest path between their winning nodes.
+
+\paragraph{Ambiguities and how we resolve them.}
+(1) The thesis computes the shortest path ``by Kruskal's algorithm'' \cite{kruskal1956},
+which builds a minimum spanning tree, not shortest paths; we use shortest paths (Dijkstra)
+by default and report the path within the spanning tree as an option.
+(2) The norm used to compare $D$ and $M$ was not fixed; we report the sum of absolute
+differences (the scale of the original table), the Frobenius norm of the difference after
+rescaling both matrices to mean one, and Spearman's rank correlation between their upper
+triangles. Only the last two are comparable across maps and data sets.
+(3) $\mathrm{GD}(x, x) > 0$, because \eqref{eq:image} sums over all pairs of nodes; we also
+report the centred version $\mathrm{GD}(x,y) - (\mathrm{GD}(x,x) + \mathrm{GD}(y,y))/2$.
+(4) The table of products of intensities in \cite{valverde2023thesis} contains two typos
+(0.565 and 0.2 for $0.75^2 = 0.5625$ and $0.5^2 = 0.25$); we use the products.
+
+\subsection{The membership image}
+A Bayesian SOM gives, for each point, the posterior probability $\bar\rho(x)_k$ of belonging
+to node $k$. Seen as a $R \times C$ array, $\bar\rho(x)$ is a natural image of the point: it
+needs no arbitrary intensity levels, and it carries the uncertainty of the model (a point
+between two regions of the map produces two blobs). For a classical SOM, without soft
+membership, the image is the indicator of the winning node, and all the measures below
+reduce to a cost between winners, so both kinds of map are compared on equal terms.
+
+\begin{definition}
+Let $p_i = \bar\rho(x_i)$ and let $c(k, l)$ be a cost between nodes: $\delta$ of
+\eqref{eq:delta}, the shortest-path length in the map graph, or the normalised grid
+distance. We define
+\begin{align*}
+\text{(a) expected image distance}\quad & d_a(x_i, x_j) = \textstyle\sum_{k,l} p_{ik}\, p_{jl}\, c(k,l),\\
+\text{(b) joint image distance}\quad & d_b(x_i, x_j) = \textstyle\sum_{k,l} (p_{ik} p_{jk})(p_{il} p_{jl})\, c(k,l),\\
+\text{expected graph distance}\quad & d_a \text{ with } c = \text{shortest-path length},\\
+\text{Wasserstein distance}\quad & W_c(x_i, x_j) = \textstyle\min_{\gamma \in \Gamma(p_i, p_j)} \sum_{k,l} \gamma_{kl}\, c(k,l),\\
+\text{IMED}\quad & d_G(x_i, x_j) = \sqrt{(p_i - p_j)^{\top} G\, (p_i - p_j)},\quad G = C(\hat\ell),
+\end{align*}
+where $\Gamma(a,b)$ is the set of couplings of $a$ and $b$.
+\end{definition}
+
+Variant (a) is the expected cost between the nodes of the two points when each node is
+drawn from its membership; with hard images it equals $c$ between the winners. Variant (b)
+is the four-factor weighting described but not applied in the thesis; it weights only the
+part of the map that the two images share, grows with their overlap and vanishes when they
+do not overlap, so we report it as an experimental measure, not as a metric. The
+Wasserstein distance \cite{villani2009optimal,peyre2019computational} is the least cost of
+transporting one image onto the other; we compute it through the Sinkhorn divergence
+$S_\varepsilon(a,b) = W_\varepsilon(a,b) - \tfrac12(W_\varepsilon(a,a) + W_\varepsilon(b,b))$
+\cite{cuturi2013sinkhorn,feydy2019sinkhorn}, with $\varepsilon$ proportional to
+$\max c$, which vanishes on the diagonal; an exact linear-programming solver is used to
+validate it on small samples. IMED is the image Euclidean distance of \cite{wang2005imed},
+in which the metric matrix $G$ encodes the spatial relation between pixels; here $G$ is the
+node correlation $C(\hat\ell)$ estimated by the model itself, and a Gaussian kernel on the
+grid is used for maps that do not estimate one.
+
+\begin{proposition}
+\label{prop:images}
+(i) For hard images, $d_a(x_i,x_j) = W_c(x_i,x_j) = c(b_i, b_j)$, where $b_i$ is the winner
+of $x_i$. (ii) $W_c \le d_a$. (iii) If $c$ is a metric on the nodes, $W_c$ is a metric on
+images; if $G$ is positive definite, so is $d_G$; $d_a(x,x) > 0$ unless the image of $x$ is
+a point mass.
+\end{proposition}
+\begin{proof}
+(i) The only coupling of two point masses is their product. (ii) The product
+$p_i \otimes p_j$ is a coupling of $p_i$ and $p_j$. (iii) The first claim is the standard
+metric property of Wasserstein distances on a finite metric space
+\cite{villani2009optimal}; the second holds because $d_G$ is the norm of an inner product;
+for the third, $d_a(x,x) = \sum_{k,l} p_k p_l c(k,l)$ has a positive term whenever two nodes
+with positive cost carry mass.
+\end{proof}
+
+Note that $\delta$ in \eqref{eq:delta} is a metric on the nodes when $\alpha > 0$, because
+its grid term separates distinct nodes, and only a pseudometric when $\alpha = 0$, since two
+distinct nodes may have equal weights; (iii) then holds with ``pseudometric''.
+
+\subsection{Conservation statistics}
+For each map distance $M$ we report the three comparisons with $D$ of resolution (2) above.
+The centred variants are used whenever the measure is not zero on the diagonal. All
+measures are computed on a random subsample of points (the same for all methods within a
+repetition), because the matrices are $n \times n$.
+
+% =====================================================================================
+\section{Experimental design}
+\label{sec:design}
+
+The protocol is fixed before running the experiments. \pending{enlazar el protocolo
+registrado (tarea B17) y su fecha}.
+
+\subsection{Base case: the 2021 setting}
+The data-generating process is that of \cite{valverde2021twolayer}: a mixture of six
+trivariate Gaussian components whose means lie on the plane $z = x$, with 3{,}000 points
+each, and an outlying component of 90 points that clones component 6 but is displaced to
+$z = x - 0.1$, i.e.\ just outside the plane of the others. All components share the same
+small covariance in $(x, y)$. Four strata simulate partial prior knowledge: some strata
+contain no outlier, one contains it together with dissimilar components, and one contains
+it together with components it can be confused with; the outlier is split equally between
+two strata. Map sizes follow the original study: a $10 \times 10$ one-layer map, and four
+$10 \times 10$ first-layer maps plus a $10 \times 10$ final map on their 400 prototypes, with
+hexagonal topology. \pending{tabla con medias, pesos y reparto por estratos tomada de
+\cite{valverde2021twolayer}, y número de iteraciones}.
+
+\paragraph{Realistic variant.} Because the original samples cannot be regenerated, every
+repetition draws a new sample from the same process, and the conclusions are stated in
+terms of the distribution of each measure over repetitions, not of a single value.
+
+\subsection{Methods}
+Classical SOM with one and two layers (online algorithm, learning rate 0.05 and
+neighbourhood width 0.5 as in the original study, initialisation on the principal
+components); Bayesian SOM with one and two layers; and the Bayesian two-layer map with each
+of the variants V1--V4 of Section~\ref{sec:variants}. The two initialisations of the
+original study (one block of nodes per stratum, or blocks proportional to stratum size) are
+a factor of the design. \pending{implementación del SOM clásico usada (MiniSom
+\cite{vettigli2018minisom} u otra) y versión}.
+
+\subsection{Measures}
+\begin{itemize}
+\item \emph{Outlier isolation}: mean distance between the representatives of the outlier
+  points (the weights of their winning nodes, or the membership-weighted average of node
+  weights) and the centre of the outlier component, as in \cite{valverde2021twolayer}.
+\item \emph{Contamination}: proportion of points from other components among the points
+  assigned to the nodes that represent the outlier.
+\item \emph{Detection power}: proportion of repetitions in which the outlier is
+  represented by at least one node of its own. \pending{criterio exacto de ``nodo propio''
+  (umbral de pureza) fijado en el protocolo}.
+\item \emph{Metric preservation}: the measures of Section~\ref{sec:images}.
+\item Quantisation error and computing time, as secondary measures.
+\end{itemize}
+
+\subsection{Repetitions and statistical analysis}
+Each configuration is run 30 times with independent samples and seeds. We report means
+with 95\% intervals and compare methods within each repetition with paired tests
+(Wilcoxon signed-rank on the paired differences), with Holm's correction for multiple
+comparisons \cite{holm1979}, following the recommendations of \cite{demsar2006statistical}.
+
+\subsection{Sensitivity analysis}
+Around the base case we vary, one factor at a time and then in a reduced factorial design,
+the map size, the neighbourhood width $\sigma$ and learning rate of the classical SOM, the
+weight and the distance of the outlying component, and the allocation of components to
+strata, including allocations in which the outlier does not share the second layer with
+the component it clones. \pending{niveles de cada factor}.
+
+\subsection{Real data}
+At least two real data sets with rare groups of known label are analysed with the same
+methods and measures. \pending{elegir los conjuntos de datos, su licencia y la definición
+de estratos en cada uno}.
+
+\subsection{Pilot run}
+\label{sec:pilot}
+A pilot reproduction of the base case with three repetitions, a rectangular grid and fewer
+iterations than the original study, run while developing the software, was used only to
+design the protocol and is not reported as a result. Its observations are kept for the results section.
+
+% =====================================================================================
+\section{Results}
+\label{sec:results}
+
+\pending{todas las tablas y figuras de esta sección salen del banco de pruebas
+(tareas B06 y B19); no se escribe ninguna cifra antes de tenerlas.}
+
+\begin{table}[ht]
+\centering
+\caption{Base case, 30 repetitions: mean and 95\% interval of each measure.
+\pending{resultados B19}}
+\label{tab:base}
+\begin{tabular}{lcccc}
+\toprule
+Method & Isolation & Contamination & Detection power & Spearman (Wasserstein) \\
+\midrule
+Classical, one layer         & -- & -- & -- & -- \\
+Classical, two layers        & -- & -- & -- & -- \\
+Bayesian, one layer          & -- & -- & -- & -- \\
+Bayesian, two layers         & -- & -- & -- & -- \\
+Bayesian, two layers + V1    & -- & -- & -- & -- \\
+Bayesian, two layers + V2    & -- & -- & -- & -- \\
+Bayesian, two layers + V3    & -- & -- & -- & -- \\
+Bayesian, two layers + V4    & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Metric preservation (Spearman correlation between distance matrices) for each
+map distance. \pending{resultados B19}}
+\label{tab:metric}
+\begin{tabular}{lccccccc}
+\toprule
+Method & GD & GD centred & $d_a$ & $d_b$ & Graph & $W_c$ & IMED \\
+\midrule
+Classical, one layer  & -- & -- & -- & -- & -- & -- & -- \\
+Classical, two layers & -- & -- & -- & -- & -- & -- & -- \\
+Bayesian, one layer   & -- & -- & -- & -- & -- & -- & -- \\
+Bayesian, two layers  & -- & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}
+\pending{Figura: membership images of an outlier point and of a point of the cloned
+component, one- and two-layer Bayesian SOM}\vspace{2cm}}}
+\caption{Membership images. \pending{figura B19}}
+\label{fig:images}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}
+\pending{Figura: sensitivity of contamination to outlier weight, distance and strata
+allocation}\vspace{2cm}}}
+\caption{Sensitivity analysis. \pending{figura B19}}
+\label{fig:sensitivity}
+\end{figure}
+
+\pending{tabla de resultados con datos reales.}
+
+% =====================================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\pending{interpretación cuando estén los resultados: si se mantiene la ventaja de las dos
+capas del artículo de 2021, de qué depende (reparto de estratos, peso y distancia del
+outlier), qué variante de la segunda capa la recupera o la amplía, y qué medida de
+conservación es más informativa.}
+
+Two limitations are known in advance. The membership image depends on the posterior
+spread of the memberships, which depends on the estimated observation noise; and the
+distances are computed on subsamples, because their matrices grow quadratically with the
+number of points.
+
+% =====================================================================================
+\section{Conclusions}
+\label{sec:conclusions}
+
+\pending{conclusiones tras los resultados.}
+
+\section*{Software and data availability}
+All methods are implemented in \texttt{bayes-som} (Python and Scala/Spark), available under
+a dual MIT or GPL-3.0-or-later licence at \url{https://github.com/gvalverd/bayes-som}, which
+also contains the scripts that generate every table and figure. \pending{versión, DOI de
+archivo y referencia a los datos reales}.
+
+\section*{CRediT authorship contribution statement}
+\pending{contribuciones de cada autor (taxonomía CRediT)}.
+
+\section*{Declaration of competing interest}
+\pending{declaración de conflictos de interés}.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+\pending{declaración conforme a la política de Elsevier, redactada por los autores.}
+
+\section*{Acknowledgements}
+\pending{agradecimientos y financiación}.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

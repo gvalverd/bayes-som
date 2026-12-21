@@ -1,0 +1,66 @@
+site_name: bayes-som
+site_description: Bayesian self-organizing maps in Python and Apache Spark
+site_url: https://gvalverd.github.io/bayes-som/
+repo_url: https://github.com/gvalverd/bayes-som
+repo_name: gvalverd/bayes-som
+edit_uri: edit/main/docs/
+copyright: Gabriel Antonio Valverde Castilla and José Manuel Mira McWilliams · MIT or GPL-3.0-or-later
+
+docs_dir: docs
+# Internal working documents (in Spanish) that are not part of the user documentation.
+exclude_docs: |
+  publicar.md
+  joss.md
+  impacto.md
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+    - search.suggest
+  palette:
+    - scheme: default
+      toggle: { icon: material/brightness-7, name: Dark mode }
+    - scheme: slate
+      toggle: { icon: material/brightness-4, name: Light mode }
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - User guide:
+      - Quick start: guide/quickstart.md
+      - Two-layer maps: guide/two-layer.md
+      - Map quality: guide/quality.md
+      - Scala and Spark: guide/spark.md
+  - How it works: model.md
+  - API reference:
+      - Overview: api/index.md
+      - Models: api/bayessom.md
+      - quality: api/quality.md
+      - grid: api/grid.md
+      - stats: api/stats.md
+  - Citing: citing.md
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [python/src]
+          options:
+            docstring_style: numpy
+            show_source: false
+            show_root_heading: true
+            show_signature_annotations: true
+            separate_signature: true
+            members_order: source
+            filters: ["!^_"]
+            merge_init_into_class: true

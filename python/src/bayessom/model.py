@@ -1,4 +1,17 @@
-"""SOM bayesiano de una capa (spec/MODELO.md, secciones 2 a 4)."""
+"""One-layer Bayesian self-organizing map (``spec/MODELO.md``, sections 2 to 4).
+
+Model, for ``n`` points ``x_i`` in ``p`` dimensions and a map of ``K`` nodes::
+
+    w_·j  ~ N(m_j 1_K, s_j² C(ℓ))        node weights of variable j, a Gaussian field
+    π     ~ Dirichlet(a0 1_K)             mixing proportions
+    z_i   ~ Categorical(π)                node of point i
+    x_ij | z_i = k ~ N(w_kj, τ_j²)        observation
+    τ_j² ~ InvGamma(a_tau, b_tau),  s_j² ~ InvGamma(a_s, b_s),  m_j ~ N(0, m_var)
+    ℓ     ~ uniform on a grid of neighbourhood scales
+
+with ``C(ℓ)_kl = exp(-d_kl / ℓ)`` and ``d_kl`` the distance between nodes on the map.
+All full conditionals are conjugate, so the model is fitted by Gibbs sampling.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +27,29 @@ from .stats import chunked_pass, log_membership, membership
 
 @dataclass
 class Priors:
+    """Hyperparameters of the Bayesian SOM.
+
+    The defaults are weakly informative on standardised data (``standardize=True``).
+
+    Attributes
+    ----------
+    a0 : float, default=1.0
+        Concentration of the symmetric Dirichlet prior on the node proportions.
+    a_tau, b_tau : float, default=1.0
+        Shape and scale of the inverse-gamma prior on the noise variances ``τ_j²``.
+    a_s, b_s : float, default=2.0 and 1.0
+        Shape and scale of the inverse-gamma prior on the field variances ``s_j²``.
+    m_var : float, default=100.0
+        Variance of the normal prior on the field means ``m_j``.
+
+    Examples
+    --------
+    A prior that expects little noise around the prototypes:
+
+    >>> Priors(a_tau=51.0, b_tau=0.5)  # doctest: +ELLIPSIS
+    Priors(a0=1.0, a_tau=51.0, b_tau=0.5, ...)
+    """
+
     a0: float = 1.0          # Dirichlet de las proporciones
     a_tau: float = 1.0       # InvGamma del ruido
     b_tau: float = 1.0
@@ -24,6 +60,20 @@ class Priors:
 
 @dataclass
 class Posterior:
+    """Posterior draws kept after burn-in and thinning, on the standardised scale.
+
+    Attributes
+    ----------
+    w : list of ndarray of shape (K, p)
+        Node weights.
+    tau2 : list of ndarray of shape (p,)
+        Noise variances.
+    log_pi : list of ndarray of shape (K,)
+        Log node proportions.
+    ell : list of float
+        Neighbourhood scale.
+    """
+
     w: list = field(default_factory=list)      # muestras (K, p) en escala estandarizada
     tau2: list = field(default_factory=list)   # (p,)
     log_pi: list = field(default_factory=list)  # (K,)
@@ -31,11 +81,90 @@ class Posterior:
 
 
 class BayesSOM:
-    """SOM bayesiano: pesos como campo gaussiano sobre el mapa y pertenencia blanda.
+    """Bayesian self-organizing map fitted by Gibbs sampling.
 
-    Parámetros principales: tamaño del mapa (rows, cols), topología, iteraciones de Gibbs
-    (n_iter, burn_in, thin), rejilla de escalas de vecindad (ell_grid) e iteraciones
-    iniciales con la vecindad más grande fija (warmup_fixed_ell).
+    The node weights are a Gaussian random field on the map, so neighbouring nodes have
+    similar weights because the prior correlates them. Each point belongs to every node
+    with a posterior probability, and the neighbourhood scale ``ℓ`` is estimated.
+
+    Parameters
+    ----------
+    rows, cols : int, default=10
+        Size of the map (``K = rows * cols`` nodes).
+    topology : {"rectangular", "hexagonal"}, default="rectangular"
+        Layout of the nodes; see `bayessom.grid.coordinates`.
+    n_iter : int, default=300
+        Total Gibbs iterations.
+    burn_in : int, default=150
+        Iterations discarded before keeping draws. Must be smaller than ``n_iter``.
+    thin : int, default=5
+        Keep one draw every ``thin`` iterations after burn-in.
+    ell_grid : array-like of float, optional
+        Values on which the neighbourhood scale is sampled. Defaults to
+        `bayessom.grid.default_ell_grid`.
+    warmup_fixed_ell : int, default=30
+        Initial iterations with ``ℓ`` fixed at its largest value, so that the map unfolds
+        before the neighbourhood is allowed to shrink.
+    priors : Priors, optional
+        Hyperparameters; ``Priors()`` by default.
+    standardize : bool, default=True
+        Centre and scale each variable (with the sample weights) before fitting. Outputs
+        such as ``weights_mean_`` are always returned on the original scale.
+    unknown_quantile : float, default=0.01
+        Quantile of the training log predictive density used as threshold by
+        `unknown_profile`.
+    random_state : int or None, default=0
+        Seed of the random number generator.
+    chunk : int, default=50_000
+        Rows processed at a time in the data step, which bounds memory use.
+
+    Attributes
+    ----------
+    weights_mean_ : ndarray of shape (K, p)
+        Posterior mean of the node weights (prototypes), original scale.
+    weights_sd_ : ndarray of shape (K, p)
+        Posterior standard deviation of the node weights, original scale.
+    ell_posterior_ : ndarray
+        Kept draws of the neighbourhood scale.
+    trace_ell_ : list of float
+        ``ℓ`` at every iteration, to check convergence.
+    posterior_ : Posterior
+        All kept draws, standardised scale.
+    coords_ : ndarray of shape (K, 2)
+        Node coordinates on the map.
+    dist_ : ndarray of shape (K, K)
+        Distances between nodes on the map.
+    unknown_threshold_ : float
+        Log density below which a point is flagged by `unknown_profile`.
+    mean_, std_ : ndarray of shape (p,)
+        Centring and scaling used by ``standardize``.
+
+    See Also
+    --------
+    TwoLayerBayesSOM : one map per stratum and a map of their prototypes.
+    bayessom.quality : metric-preservation measures for fitted maps.
+
+    Notes
+    -----
+    The only step that reads the data computes memberships and sufficient statistics
+    (`bayessom.stats`); the others involve K x K matrices. The map is initialised on
+    the plane of the first two principal components, which fixes its orientation and
+    limits label switching to the symmetries of the grid.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from bayessom import BayesSOM
+    >>> rng = np.random.default_rng(1)
+    >>> x = np.vstack([rng.normal(c, 0.3, size=(60, 3)) for c in (-2, 0, 2)])
+    >>> som = BayesSOM(rows=4, cols=4, n_iter=80, burn_in=40, warmup_fixed_ell=10)
+    >>> som = som.fit(x)
+    >>> som.weights_mean_.shape
+    (16, 3)
+    >>> bool(som.predict_proba(x[:5]).sum(1).round(6).all())
+    True
+    >>> som.unknown_profile(np.array([[10.0, 10.0, 10.0]]))
+    array([ True])
     """
 
     def __init__(self, rows: int = 10, cols: int = 10, topology: str = "rectangular",
@@ -80,6 +209,27 @@ class BayesSOM:
 
     # ------------------------------------------------------------------ ajuste
     def fit(self, x: np.ndarray, sample_weight: np.ndarray | None = None) -> BayesSOM:
+        """Fit the map by Gibbs sampling.
+
+        Parameters
+        ----------
+        x : array-like of shape (n, p)
+            Data, with ``n >= 2``.
+        sample_weight : array-like of shape (n,), optional
+            Positive weight of each point (for example, survey weights or the size of the
+            group a point stands for). Defaults to 1.
+
+        Returns
+        -------
+        BayesSOM
+            The fitted model (``self``).
+
+        Raises
+        ------
+        ValueError
+            If ``x`` is not a 2-D array with at least two rows, or the weights are not
+            positive and of length ``n``.
+        """
         x = np.asarray(x, dtype=float)
         if x.ndim != 2 or x.shape[0] < 2:
             raise ValueError("x debe ser una matriz (n, p) con n >= 2")
@@ -174,36 +324,114 @@ class BayesSOM:
         return logsumexp(lps, axis=0) - np.log(lps.shape[0]) + jac
 
     def log_predictive(self, x: np.ndarray) -> np.ndarray:
-        """log p(x | datos) promediando sobre las muestras a posteriori."""
+        """Log posterior predictive density of new points.
+
+        ``log p(x | data)``, averaging the mixture density over the posterior draws, on the
+        scale of the original data.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+
+        Returns
+        -------
+        ndarray of shape (m,)
+        """
         return self._log_predictive_scaled(self._scale(np.asarray(x, float)))
 
     def unknown_profile(self, x: np.ndarray) -> np.ndarray:
-        """True si la densidad predictiva queda por debajo del cuantil fijado en el ajuste."""
+        """Flag points that the map has not seen.
+
+        A point is flagged when its log predictive density is below
+        ``unknown_threshold_``, the ``unknown_quantile`` of the training points.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+
+        Returns
+        -------
+        ndarray of bool, shape (m,)
+        """
         return self.log_predictive(x) < self.unknown_threshold_
 
     def predict_proba(self, x: np.ndarray) -> np.ndarray:
-        """Pertenencia blanda media a posteriori, (n, K)."""
+        """Soft membership of each point to each node.
+
+        Posterior mean, over the kept draws, of ``P(z = k | x)``.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+
+        Returns
+        -------
+        ndarray of shape (m, K)
+            Rows sum to 1.
+        """
         xs = self._scale(np.asarray(x, float))
         post = self.posterior_
         return np.mean([membership(xs, w, t, lp)
                         for w, t, lp in zip(post.w, post.tau2, post.log_pi, strict=True)], axis=0)
 
     def predict(self, x: np.ndarray) -> np.ndarray:
-        """Nodo más probable de cada punto."""
+        """Most probable node of each point.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+
+        Returns
+        -------
+        ndarray of int, shape (m,)
+            Node index ``k = row * cols + col``.
+        """
         return self.predict_proba(x).argmax(1)
 
     def node_correlation(self) -> np.ndarray:
-        """C(ℓ̂) con ℓ̂ la mediana a posteriori: prior de vecindad para otros modelos."""
+        """Estimated correlation between nodes, ``C(ℓ̂)``.
+
+        ``ℓ̂`` is the posterior median of the neighbourhood scale. The matrix can be used
+        directly as the prior covariance (up to a scale) of segment-level effects in a
+        hierarchical model, so that sparse segments borrow strength from similar ones.
+
+        Returns
+        -------
+        ndarray of shape (K, K)
+        """
         return grid.correlation(self.dist_, float(np.median(self.ell_posterior_)))
 
     # ------------------------------------------------------------------ calidad del mapa
     def quantization_error(self, x: np.ndarray) -> float:
+        """Mean Euclidean distance from each point to its closest prototype.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+
+        Returns
+        -------
+        float
+        """
         x = np.asarray(x, float)
         d = np.sqrt(((x[:, None, :] - self.weights_mean_[None]) ** 2).sum(-1))
         return float(d.min(1).mean())
 
     def topographic_error(self, x: np.ndarray) -> float:
-        """Proporción de puntos cuyos dos nodos más cercanos no son vecinos en el mapa."""
+        """Kohonen's topographic error.
+
+        Share of points whose two closest prototypes are not immediate neighbours on the
+        map.
+
+        Parameters
+        ----------
+        x : array-like of shape (m, p)
+
+        Returns
+        -------
+        float
+            Between 0 (perfect) and 1.
+        """
         x = np.asarray(x, float)
         d = ((x[:, None, :] - self.weights_mean_[None]) ** 2).sum(-1)
         best2 = np.argsort(d, axis=1)[:, :2]
@@ -211,11 +439,16 @@ class BayesSOM:
         return float(1.0 - adj[best2[:, 0], best2[:, 1]].mean())
 
     def topology_preservation(self) -> float:
-        """Correlación de Spearman entre distancias en el mapa y entre prototipos.
+        """Spearman correlation between map distances and prototype distances.
 
-        El error topográfico de Kohonen penaliza que dos nodos lejanos representen el
-        mismo grupo, algo que el modelo bayesiano permite; esta medida compara el orden
-        global del mapa y es la que se usa como criterio de calidad.
+        Kohonen's topographic error penalises two distant nodes that represent the same
+        group, which the Bayesian model allows. This measure compares the global order of
+        the map instead, and is the quality criterion used in the tests.
+
+        Returns
+        -------
+        float
+            1 when the order of distances on the map matches that of the prototypes.
         """
         from scipy.stats import spearmanr
 
@@ -225,6 +458,15 @@ class BayesSOM:
         return float(spearmanr(self.dist_[iu], proto[iu]).correlation)
 
     def u_matrix(self) -> np.ndarray:
+        """Unified distance matrix (U-matrix) of the fitted map.
+
+        Mean distance from each prototype to those of its immediate neighbours. High values
+        mark boundaries between groups.
+
+        Returns
+        -------
+        ndarray of shape (rows, cols)
+        """
         adj = grid.neighbours(self.dist_)
         w = self.weights_mean_
         out = np.zeros(w.shape[0])
