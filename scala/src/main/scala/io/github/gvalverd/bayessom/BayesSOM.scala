@@ -231,9 +231,15 @@ final case class BayesSOMModel(rows: Int, cols: Int, topology: String, dist: Arr
 
   def predict(x: Array[Double]): Int = { val p = predictProba(x); p.indices.maxBy(i => p(i)) }
 
+  /** Coordenadas (K × 2) de los nodos en el mapa (python: `coords_`). */
+  lazy val coords: Array[Array[Double]] = Grid.coordinates(rows, cols, topology)
+
+  /** C(ℓ̂) con ℓ̂ la mediana a posteriori (media de los dos centrales si hay un número par, como np.median). */
   def nodeCorrelation: Array[Array[Double]] = {
     val sorted = ellPosterior.sorted
-    Grid.correlation(dist, sorted(sorted.length / 2))
+    val n = sorted.length
+    val median = if (n % 2 == 1) sorted(n / 2) else (sorted(n / 2 - 1) + sorted(n / 2)) / 2
+    Grid.correlation(dist, median)
   }
 
   def topologyPreservation: Double = {

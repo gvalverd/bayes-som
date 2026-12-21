@@ -1,0 +1,238 @@
+% !TeX root = RJwrapper.tex
+\title{bayesSOM: Bayesian One- and Two-Layer Self-Organizing Maps in R}
+
+\author{by Gabriel Antonio Valverde Castilla and Jos\'e Manuel Mira McWilliams}
+
+\maketitle
+
+\abstract{%
+Self-organizing maps (SOMs) place multivariate data on a grid of nodes so that nearby
+nodes represent similar data. The package \pkg{bayesSOM} fits SOMs as a Bayesian model:
+the node weights are a Gaussian random field on the grid, with a correlation that decays
+with the distance between nodes, and every observation has a posterior membership to every
+node. A Gibbs sampler, whose pass over the data is written in C++ with \CRANpkg{Rcpp} and
+\CRANpkg{RcppArmadillo}, returns the uncertainty of each node, soft memberships, an
+estimated neighbourhood scale and a predictive density that flags profiles the map has not
+seen. A two-layer variant fits one map per stratum and a second map on their prototypes, so
+that small strata are not absorbed by large neighbours, and a set of image- and graph-based
+distances measures how well any map, Bayesian or classical, preserves the metric structure
+of the data. This article describes the model, the implementation and its use, and
+compares the package with \CRANpkg{kohonen} and other SOM packages on CRAN.
+\pending{actualizar el resumen con la API y los resultados de rendimiento definitivos}}
+
+% =====================================================================================
+\section{Introduction}
+
+The self-organizing map \citep{kohonen1982,kohonen2001} is a widely used method to segment
+and visualise multivariate data. Its classical algorithm alternates two heuristic steps:
+\emph{competition}, which assigns each observation to the node with the closest weight
+vector, and \emph{cooperation}, which moves the winning node and its grid neighbours towards
+the observation, with a neighbourhood radius that shrinks according to a schedule. In R,
+the package \CRANpkg{kohonen} \citep{wehrens2007kohonen,wehrens2018kohonen} is the most
+complete implementation of this algorithm and its supervised and multi-layer extensions, and
+the recommended package \pkg{class} \citep{venables2002mass} provides the basic online and
+batch versions.
+
+Users who base decisions on a SOM often need more than a point estimate of the map. They
+need to know which nodes are well supported by data, whether a new observation resembles
+anything the map has learned, and how much a sparsely populated node can borrow from its
+neighbours. \pkg{bayesSOM} answers those questions by replacing the two heuristic steps
+with a probabilistic model, close in spirit to the smoothness prior of \citet{utsugi1997}
+and to the generative topographic mapping \citep{bishop1998gtm}, but fitted by Gibbs
+sampling and including the neighbourhood scale among the unknowns. The model and its
+specification are shared with the Python and Scala/Spark library \pkg{bayes-som}, of which
+\pkg{bayesSOM} is the R implementation.
+
+The package also implements the two-layer stratified SOM of \citet{valverde2021twolayer}
+and the metric-preservation distances of \citet{valverde2023thesis}, extended to use the
+posterior membership of each observation as its image on the grid.
+
+% =====================================================================================
+\section{Model}
+
+Let $x_i \in \mathbb{R}^p$, $i = 1, \dots, n$, be the (standardised) observations, with
+optional sample weights $v_i > 0$. The map has $K = R \times C$ nodes with coordinates $r_k$
+on a rectangular or hexagonal grid, and $d_{kl}$ is the Euclidean distance between $r_k$ and
+$r_l$. The model is
+\begin{align*}
+C(\ell)_{kl} &= \exp(-d_{kl}/\ell), &
+\ell &\sim \mathrm{Uniform}\{\ell_1, \dots, \ell_M\},\\
+w_{\cdot j} &\sim \mathcal{N}\bigl(m_j \mathbf{1}_K,\ s_j^2 C(\ell)\bigr), &
+\pi &\sim \mathrm{Dirichlet}(a_0 \mathbf{1}_K),\\
+z_i \mid \pi &\sim \mathrm{Categorical}(\pi), &
+x_{ij} \mid z_i = k &\sim \mathcal{N}(w_{kj}, \tau_j^2),
+\end{align*}
+with $\tau_j^2 \sim \mathrm{InvGamma}(a_\tau, b_\tau)$,
+$s_j^2 \sim \mathrm{InvGamma}(a_s, b_s)$ and $m_j \sim \mathcal{N}(0, 10^2)$. The defaults are
+$a_0 = 1$, $a_\tau = b_\tau = 1$, $a_s = 2$, $b_s = 1$ and twelve values of $\ell$
+log-spaced between $0.5$ and $\max(R, C)$. Neighbouring nodes have similar weights because
+the prior correlates them; the radius $\ell$ plays the role of Kohonen's neighbourhood width
+and is estimated.
+
+\paragraph{Inference.} Each Gibbs iteration \citep{gelfand1990sampling} (1) computes the
+membership probabilities
+$P(z_i = k) \propto \pi_k \prod_j \mathcal{N}(x_{ij}; w_{kj}, \tau_j^2)$ and samples $z_i$;
+(2) accumulates the weighted sufficient statistics $n_k = \sum_i v_i [z_i = k]$,
+$S_{kj} = \sum_i v_i x_{ij} [z_i = k]$ and $Q_j = \sum_i v_i (x_{ij} - w_{z_i j})^2$;
+(3)--(7) draws $\pi$, the weights $w_{\cdot j}$, $\tau_j^2$, $s_j^2$ and $m_j$ from their
+conjugate full conditionals; and (8) draws $\ell$ on its grid, a griddy Gibbs step
+\citep{ritter1992griddy}. Only steps (1) and (2) touch the data. Initialisation on the plane
+of the first two principal components fixes the orientation of the map, and posterior
+samples are aligned with it before averaging.
+
+\paragraph{Two layers.} Given strata $h = 1, \dots, H$, the two-layer SOM fits one map per
+stratum, then a second map on the union of the first-layer posterior prototypes, with weight
+$(\sum_{h'} K_{h'}/H)/K_h$ for each prototype of stratum $h$, so that every stratum has the
+same total weight. Observations are projected by composing memberships:
+$P(\text{node}_2 = k \mid x) = \sum_l P(\text{node}_1 = l \mid x)\,
+P(\text{node}_2 = k \mid \text{prototype } l)$.
+
+\paragraph{Outputs.} Posterior mean and standard deviation of the node weights and the
+U-matrix; the soft membership of each observation; the posterior of $\ell$ and the node
+correlation $C(\hat\ell)$, which can be reused as the prior covariance of node-level effects
+in another model; quantisation error, topographic error and topology preservation; the
+image- and graph-based metric-preservation measures; and the log predictive density of new
+observations, with a flag for observations below a quantile of the training values.
+
+% =====================================================================================
+\section{Implementation}
+
+The split between the data step and the rest of the sampler determines the design. Steps
+(1) and (2) are written in C++ with \CRANpkg{Rcpp} \citep{eddelbuettel2011rcpp} and
+\CRANpkg{RcppArmadillo} \citep{eddelbuettel2014rcpparmadillo,sanderson2016armadillo}: they
+loop over observations and return only the triple $(n, S, Q)$, of size $K + Kp + p$. Steps
+(3) to (8) involve $K \times K$ matrices, with $K$ typically between 100 and 400; the $M$
+Cholesky factors of $C(\ell_m)$ are computed once per fit. Because the sufficient statistics
+of two blocks of data are combined by adding them, the data step can be split into blocks
+without changing the result, which is how the Scala version distributes it on Apache Spark;
+the R package uses the same property to process data in blocks. \pending{confirmar qué
+pasos quedan en C++ y cuáles en R cuando el paquete esté escrito, y si se usa OpenMP}.
+
+The R package follows the same specification as the Python reference implementation, and
+its tests check that, on the shared fixtures, node purity and topology preservation stay
+within fixed tolerances of the Python results (purity no more than 0.03 lower, topology
+preservation within 0.15). \pending{resultado de la prueba de paridad y de
+\code{R CMD check --as-cran}}.
+
+\paragraph{Planned interface.} The interface below is the one being implemented and may
+change before the first CRAN release. \pending{sincronizar con el repositorio del paquete}.
+\begin{itemize}
+\item \code{bayes\_som(x, rows = 10, cols = 10, topology = c("rect", "hex"), n\_iter, burn\_in, weights = NULL, standardize = TRUE, seed = NULL)}
+  fits a one-layer map and returns an object of class \code{"bayes\_som"} with
+  \code{print}, \code{summary} and \code{plot} methods.
+\item \code{two\_layer\_bayes\_som(x, strata, first = list(...), second = list(...))} fits
+  the stratified two-layer map.
+\item \code{predict(object, newdata, type = c("node", "prob", "density"))} returns the most
+  probable node, the matrix of posterior memberships ($n \times K$) or the log predictive
+  density.
+\item \code{node\_correlation(object)} returns $C(\hat\ell)$, and
+  \code{unknown\_profile(object, newdata)} flags observations with low predictive density.
+\item Quality functions: \code{image\_distance()}, \code{graph\_distance()},
+  \code{wasserstein\_distance()}, \code{imed\_distance()} and
+  \code{metric\_conservation()}, which accept any map given its node weights, grid
+  coordinates and either memberships or winning nodes, so that maps fitted with
+  \CRANpkg{kohonen} can be assessed with the same measures.
+\end{itemize}
+
+% =====================================================================================
+\section{Usage}
+
+The following example simulates a mixture with a small component close to a large one,
+fits one- and two-layer maps and inspects the soft memberships. \pending{ejecutar el
+ejemplo con la versión publicada e incluir la salida y las figuras; no se muestra ninguna
+salida hasta entonces}.
+
+\begin{example}
+library(bayesSOM)
+set.seed(1)
+big   <- MASS::mvrnorm(3000, mu = c(0.49, 0.81), Sigma = diag(0.008, 2))
+small <- MASS::mvrnorm(  90, mu = c(0.49, 0.71), Sigma = diag(0.008, 2))
+x      <- rbind(big, small)
+strata <- c(rep(1:2, length.out = 3000), rep(2, 90))
+
+fit <- bayes_som(x, rows = 10, cols = 10, topology = "hex", seed = 1)
+summary(fit)                       # posterior of the neighbourhood scale
+p   <- predict(fit, type = "prob") # n x K soft memberships
+plot(fit, type = "uncertainty")    # posterior sd of the node weights
+
+fit2 <- two_layer_bayes_som(x, strata)
+predict(fit2, small, type = "prob")
+unknown_profile(fit, matrix(c(2, 2), 1))
+\end{example}
+
+\pending{figuras: U-matriz con incertidumbre, imagen de pertenencia de un punto del
+componente pequeño en el mapa de una y de dos capas.}
+
+% =====================================================================================
+\section{Comparison with other SOM packages}
+
+Table~\ref{tab:packages} compares \pkg{bayesSOM} with SOM packages on CRAN. The classical
+packages are faster and more mature for exploratory mapping; \pkg{bayesSOM} is intended for
+analyses that need the uncertainty of the map, soft memberships or a predictive density.
+\pending{verificar con la documentación vigente de cada paquete cada celda de la tabla
+antes de enviar}.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \pkg{bayesSOM} & \pkg{kohonen} & \pkg{class} & others$^{a}$ \\
+\midrule
+Inference                          & Gibbs sampling & online, batch, parallel batch & online, batch & --- \\
+Soft membership                    & yes & no & no & \pending{} \\
+Uncertainty of node weights        & yes & no & no & \pending{} \\
+Neighbourhood scale                & estimated & scheduled & scheduled & \pending{} \\
+Predictive density / novelty score & yes & no & no & \pending{} \\
+Sample weights                     & yes & \pending{} & no & \pending{} \\
+Stratified two-layer map           & yes & no & no & \pending{} \\
+Multiple data layers / supervised  & no & yes (\code{supersom}, \code{xyf}) & no & \pending{} \\
+Metric-preservation distances      & yes & no & no & \pending{} \\
+\bottomrule
+\end{tabular}
+\caption{Features of SOM packages in R. $^{a}$\pkg{som} \citep{cran_som},
+\pkg{SOMbrero} \citep{cran_sombrero}, \pkg{popsom} \citep{cran_popsom} and
+\pkg{aweSOM} \citep{cran_awesom}. \pending{completar o desglosar la columna}.}
+\label{tab:packages}
+\end{table}
+
+Outside R, MiniSom \citep{vettigli2018minisom} and Somoclu \citep{wittek2017somoclu}
+provide classical SOMs in Python, the latter with parallel and GPU versions, and the
+generative topographic mapping \citep{bishop1998gtm} is the main probabilistic alternative.
+
+% =====================================================================================
+\section{Performance}
+
+\pending{tiempos de ajuste frente a \pkg{kohonen} y frente a la versión Python, en función
+de $n$, $p$ y $K$, con el número de iteraciones necesario para la convergencia; memoria;
+efecto del núcleo en C++. Pendiente de la versión del paquete y del banco de pruebas.}
+
+% =====================================================================================
+\section{Conclusions}
+
+\pkg{bayesSOM} brings to R a Bayesian formulation of the self-organizing map in which the
+neighbourhood is a prior and the assignment of observations is a posterior membership. It
+gives users the uncertainty of the map, a principled neighbourhood scale, soft memberships
+and a novelty score, a two-layer stratified variant for rare groups, and a common set of
+metric-preservation measures that also apply to classical maps. The same model is
+available in Python and on Apache Spark. \pending{conclusiones tras los resultados de
+rendimiento}.
+
+\paragraph{Availability.} \pkg{bayesSOM} is distributed under a dual MIT or GPL-3.0-or-later
+licence. \pending{versión de CRAN y repositorio del paquete}.
+
+\paragraph{Acknowledgements.} \pending{agradecimientos y declaración de uso de IA}.
+
+\bibliography{valverde-mira}
+
+\address{Gabriel Antonio Valverde Castilla\\
+  Universidad Villanueva\\
+  Madrid, Spain\\
+  ORCiD: \href{https://orcid.org/0000-0002-2521-4852}{0000-0002-2521-4852}\\
+  \email{PENDIENTE}}
+
+\address{Jos\'e Manuel Mira McWilliams\\
+  Universidad Polit\'ecnica de Madrid\\
+  Madrid, Spain\\
+  ORCiD: \href{https://orcid.org/0000-0001-6105-8714}{0000-0001-6105-8714}\\
+  \email{PENDIENTE}}

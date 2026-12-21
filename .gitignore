@@ -18,3 +18,10 @@ paper/*.blg
 paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
+
+# Resultados de los benchmarks del capítulo 5: se guardan en el repo privado de los artículos
+python/reports/*.csv
+python/reports/thesis_ch5.json
+python/reports/two_layer_variants.json
+python/reports/figures/
+python/notebooks/
