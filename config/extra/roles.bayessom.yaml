@@ -13,7 +13,7 @@ roles:
             path: "{output}"
             sections: ["Pregunta", "Hipótesis", "Diseños simulados", "Métodos comparados",
                        "Medidas", "Repeticiones y análisis estadístico", "Análisis de sensibilidad",
-                       "Datos reales", "Decisiones pendientes", "Registro de cambios"]
+                       "Datos reales", "Decisiones", "Registro de cambios"]
           - type: human_approval
             item: "{id}"
 

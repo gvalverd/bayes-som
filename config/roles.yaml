@@ -87,7 +87,7 @@ roles:
           - Repeticiones y análisis estadístico
           - Análisis de sensibilidad
           - Datos reales
-          - Decisiones pendientes
+          - Decisiones
           - Registro de cambios
         - type: human_approval
           item: '{id}'
